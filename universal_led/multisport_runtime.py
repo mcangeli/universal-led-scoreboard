@@ -315,8 +315,32 @@ class MultiSportRenderer:
             with self._lock:
                 idle_interval = self._interval
                 idle_started = self._started
-            idle_index = int(max(0, self.clock() - idle_started) //
-                             idle_interval) % len(idle_pages)
+            idle_elapsed = max(0, self.clock() - idle_started)
+            idle_slot = int(idle_elapsed // idle_interval)
+            # Insert RSS slots into the base cycle instead of competing with
+            # its modulo clock. Count base pages, not rendered frames.
+            headlines = ()
+            if self.news is not None and self.settings_getter is not None:
+                headlines = self.news.items()
+            if headlines:
+                timing = self.settings_getter()["news"]
+                frequency = max(1, int(timing["rotation_interval"]))
+                # At frequency 1, alternate RSS with base pages so neither
+                # can starve. Otherwise retain one RSS slot per N slots.
+                base_count = max(1, frequency - 1)
+                cycle, position = divmod(idle_slot, base_count + 1)
+                if position == base_count:
+                    grouped = {}
+                    for item in headlines:
+                        grouped.setdefault(item.source, []).append(item)
+                    ordered = [items[i] for i in range(max(map(len, grouped.values())))
+                               for items in grouped.values() if i < len(items)]
+                    item = ordered[cycle % len(ordered)]
+                    offset = int((idle_elapsed % idle_interval) *
+                                 timing["scroll_chars_per_second"])
+                    return NewsHeadlineScreen(item.text, item.source, offset=offset).render()
+                idle_slot = cycle * base_count + position
+            idle_index = idle_slot % len(idle_pages)
             if idle_pages[idle_index] == "clock":
                 return ClockScreen(preferences["timezone"],
                                    preferences["time_format"]).render()
@@ -422,7 +446,7 @@ class MultiSportRenderer:
                 return (logical_frame(idle_slot // 2) if callable(logical_frame)
                         else self.standings_rotation.frame())
             idle_news_slot = not available_games and has_news
-        if self.news is not None and self.settings_getter is not None:
+        if directory is None and self.news is not None and self.settings_getter is not None:
             headlines = self.news.items()
             if headlines and self._live_sports():
                 headlines = []
