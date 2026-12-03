@@ -1,11 +1,10 @@
 # Changelog
 
-## v0.9.4 (release candidate)
+## v0.9.4 (2026-12-03)
 
 ### Added
 
 - Optional three-day forecast card with condition icons and daily highs and lows, alongside current weather in idle rotation.
-
 - Unified production idle rotation for eligible games, standings, clock, weather, countdown, individual sports and custom RSS feeds, and native plugins.
 - Configurable maximum idle content wait, defaulting to 300 seconds, with dashboard diagnostics for eligibility, last display, overdue content, capacity, and live or scoring interruptions.
 
@@ -17,11 +16,14 @@
 - Isolated provider and plugin failures leave healthy sources in rotation. News caches are bounded per source so a large feed cannot consume another source's space.
 - Wi-Fi rollback retains the original state file identity across its delay, including when the filesystem quickly reuses released inodes.
 
+- Fixed the Sports → Rotation tab so the maximum content wait setting and Save Sport Settings button are visible.
+
 ### Validation
 
 - Release candidate `47fc6d5`: the operator reported 1,888 tests passed, 0 failed, and 15 skipped.
 - On a Raspberry Pi 3, the operator confirmed that the physical panel resumed idle rotation after the live games ended and that AP News appeared alongside other news sources. A read-only browser preview check showed an NBA news headline during idle rotation.
-- Package metadata and the dashboard version label now report `0.9.4`. The Pi 3 validation above was performed before the metadata update.
+- The Pi 3 dashboard updater preflight for `a10dfb0` ran 1,903 tests with 15 skips and no failures, then installed the update with settings and state preserved.
+- The operator confirmed the three-day forecast and idle rotation in the updated v0.9.4 candidate. Seven targeted forecast and rotation tests passed locally.
 
 ## v0.9.3 (2026-11-21, release candidate)
 
