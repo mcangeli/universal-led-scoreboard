@@ -30,7 +30,7 @@ class Content:
 class MultiSportRenderer:
     """Route cached frames without network access; retain legacy single-sport mode."""
 
-    def __init__(self, mlb_renderer, nhl_renderer, active_sport="mlb", clock=time.monotonic, news=None, settings_getter=None, nba_renderer=None, wnba_renderer=None, nfl_renderer=None, mls_renderer=None, nwsl_renderer=None, english_renderer=None, scoring_alerts=None, alert_renderer=None, standings_rotation=None, final_handoff=None, timezone_getter=None, soccer_standings_caches=None, *, maximum_wait=None, wall_clock=time.time):
+    def __init__(self, mlb_renderer, nhl_renderer, active_sport="mlb", clock=time.monotonic, news=None, settings_getter=None, nba_renderer=None, wnba_renderer=None, nfl_renderer=None, mls_renderer=None, nwsl_renderer=None, english_renderer=None, scoring_alerts=None, alert_renderer=None, standings_rotation=None, final_handoff=None, timezone_getter=None, soccer_standings_caches=None, *, maximum_wait=None, wall_clock=time.time, frame_overlay=None):
         self.mlb = mlb_renderer
         self.nhl = nhl_renderer
         self.nba = nba_renderer
@@ -77,6 +77,7 @@ class MultiSportRenderer:
         self._current_content = None
         self._current_entry = None
         self._published_frame = splash()
+        self._frame_overlay = frame_overlay
         self._priority = 'normal'
         self._live_sources = ()
         self._provider_errors = {}
@@ -473,8 +474,8 @@ class MultiSportRenderer:
                 frame = None
             if frame is not None:
                 first_frame = not rotation.confirmed
-                self._publish(frame, publish, key, entry=entry,
-                              priority='normal' if is_idle else 'live')
+                frame = self._publish(frame, publish, key, entry=entry,
+                                      priority='normal' if is_idle else 'live')
                 rotation.rendered(self.clock())
                 if is_idle:
                     self._active_idle_entry = entry
@@ -498,12 +499,15 @@ class MultiSportRenderer:
             self._active_idle_entry = None
 
     def _publish(self, frame, publish, key, *, entry=None, priority='normal'):
+        if self._frame_overlay is not None:
+            frame = self._frame_overlay(frame)
         if publish is not None:
             publish(frame)
         self._published_frame = frame
         self._current_content = key
         self._current_entry = entry
         self._priority = priority
+        return frame
 
     def _fair_frame(self, publish):
         now = self.clock()
@@ -534,7 +538,7 @@ class MultiSportRenderer:
                     frame = self.alert_renderer(event)
                     if frame is None:
                         raise ValueError('Scoring alert returned no frame')
-                    self._publish(frame, publish, f'alert:{event.sport}', priority='scoring_alert')
+                    frame = self._publish(frame, publish, f'alert:{event.sport}', priority='scoring_alert')
                 except Exception:
                     self.scoring_alerts.render_failed(event)
                     raise
@@ -546,8 +550,7 @@ class MultiSportRenderer:
             if frame is not None:
                 return frame
             frame = Framebuffer(64, 32)
-            self._publish(frame, publish, None, priority='live')
-            return frame
+            return self._publish(frame, publish, None, priority='live')
         self._live_rotation.interrupt()
         preferred = list(self._pending_finals) or [
             key for key, entry in idle.items() if entry.sport == self._active]
@@ -557,8 +560,7 @@ class MultiSportRenderer:
         if frame is not None:
             return frame
         frame = splash()
-        self._publish(frame, publish, 'splash')
-        return frame
+        return self._publish(frame, publish, 'splash')
 
     def published_frame(self):
         with self._lock:

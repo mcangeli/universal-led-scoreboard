@@ -2516,7 +2516,9 @@ def main():
     standings_rotation = StandingsRotation(
         standings_caches, season_policy=standings_season_eligible)
     renderer.news = None  # Universal news is owned by the shared board scheduler.
-    board = MultiSportRenderer(renderer, nhl_renderer, news=news, settings_getter=renderer.settings, nba_renderer=nba_renderer, wnba_renderer=wnba_renderer, nfl_renderer=nfl_renderer, mls_renderer=soccer_renderers['mls'], nwsl_renderer=soccer_renderers['nwsl'], english_renderer=english_renderer, scoring_alerts=scoring_alerts, standings_rotation=standings_rotation, maximum_wait=initial['maximum_content_wait_seconds'])
+    from .update_indicator import UpdateIndicator
+    update_indicator = UpdateIndicator()
+    board = MultiSportRenderer(renderer, nhl_renderer, news=news, settings_getter=renderer.settings, nba_renderer=nba_renderer, wnba_renderer=wnba_renderer, nfl_renderer=nfl_renderer, mls_renderer=soccer_renderers['mls'], nwsl_renderer=soccer_renderers['nwsl'], english_renderer=english_renderer, scoring_alerts=scoring_alerts, standings_rotation=standings_rotation, maximum_wait=initial['maximum_content_wait_seconds'], frame_overlay=update_indicator.overlay)
     # Score notifications must follow the same per-sport favorite-only selection
     # as normal game frames, including after settings change and queue restore.
     from .scoring_alert_eligibility import scoring_event_eligible
@@ -2797,6 +2799,9 @@ def main():
             frame_stop.wait(1.0)
     frame_thread = threading.Thread(target=publish_frames, daemon=True, name='frame-publisher')
     frame_thread.start()
+    update_thread = threading.Thread(target=update_indicator.run, args=(frame_stop,),
+                                     daemon=True, name='update-indicator')
+    update_thread.start()
     try:
         with ThreadingHTTPServer((args.host,args.port),make_handler(args.config_dir,token,game,apply_settings,feed_status,board.published_frame,countdown_status,standings_status,board.rotation_diagnostics,sports_feed_status,plugin_diagnostics=board.bullpen_diagnostics,news_diagnostics=news.diagnostics)) as server:
             print(f'Configurator listening on {args.host}:{args.port}',flush=True)
@@ -2804,6 +2809,7 @@ def main():
     finally:
         frame_stop.set()
         frame_thread.join(timeout=3)
+        update_thread.join(timeout=1)
         weather.stop()
         news.stop()
         feed.stop()
