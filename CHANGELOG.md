@@ -19,7 +19,7 @@
 
 - Release candidate `47fc6d5`: the operator reported 1,888 tests passed, 0 failed, and 15 skipped.
 - On a Raspberry Pi 3, the operator confirmed that the physical panel resumed idle rotation after the live games ended and that AP News appeared alongside other news sources. A read-only browser preview check showed an NBA news headline during idle rotation.
-- Package metadata still reports `0.9.3` at `47fc6d5`. Update and verify it before tagging `v0.9.4`.
+- Package metadata and the dashboard version label now report `0.9.4`. The Pi 3 validation above was performed before the metadata update.
 
 ## v0.9.3 (2026-11-21, release candidate)
 
