@@ -26,3 +26,7 @@ See [installation guide](INSTALLATION.md) for the distinction between legacy pre
 Every change should include regression tests, compatibility notes, and user-facing documentation. Do not merge or tag `v0.1.0` until the clean-image installer and manual release checklist pass. Preserve original sport-specific visual language where applicable; the opening-day countdown uses a shared 64×32 layout.
 
 Do not treat the migration scripts `stage-system-services.sh` and `cutover-to-system.sh` as a clean-image installer.
+
+## Production rotation
+
+The configurator's frame publisher is the production scheduler entry point. Keep provider I/O in background workers and use cached fixtures and deterministic clocks when extending the scheduler tests. See [fair rotation architecture and configuration](FAIR-ROTATION.md).

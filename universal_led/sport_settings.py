@@ -3,10 +3,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from .config_store import save_config
+from .fair_rotation import DEFAULT_MAXIMUM_WAIT, validate_maximum_wait
 
 SPORTS=('mlb','nba','wnba','nfl','nhl','mls','nwsl','efl','english')
 DEFAULT_SETTINGS={
     'version':1,
+    'maximum_content_wait_seconds': DEFAULT_MAXIMUM_WAIT,
     'active_sport':'mlb',
     'sports':{name:{'enabled':name=='mlb','news_enabled':name=='mlb'} for name in SPORTS},
     'mlb':{'favorite_teams':['ATL'],'mode':'fallback','refresh_seconds':60,'rotation_seconds':12,
@@ -27,7 +29,7 @@ DEFAULT_SETTINGS={
 }
 
 def validate_settings(value):
-    if not isinstance(value,dict) or not (set(DEFAULT_SETTINGS)-{'news','nhl','nba','wnba','nfl','mls','nwsl','english','scoring_alerts','game_interruptions','standings'} <= set(value) <= set(DEFAULT_SETTINGS)):
+    if not isinstance(value,dict) or not (set(DEFAULT_SETTINGS)-{'maximum_content_wait_seconds','news','nhl','nba','wnba','nfl','mls','nwsl','english','scoring_alerts','game_interruptions','standings'} <= set(value) <= set(DEFAULT_SETTINGS)):
         raise ValueError('Settings require version, active_sport, sports and mlb')
     value=dict(value,game_interruptions=dict(DEFAULT_SETTINGS['game_interruptions']) | value.get('game_interruptions',{}),
                scoring_alerts=dict(DEFAULT_SETTINGS['scoring_alerts']) | value.get('scoring_alerts',{}),
@@ -40,6 +42,8 @@ def validate_settings(value):
                mls=dict(DEFAULT_SETTINGS['mls']) | value.get('mls',{}),
                nwsl=dict(DEFAULT_SETTINGS['nwsl']) | value.get('nwsl',{}),
                english=dict(DEFAULT_SETTINGS['english']) | value.get('english',{}))
+    value['maximum_content_wait_seconds'] = validate_maximum_wait(
+        value.get('maximum_content_wait_seconds', DEFAULT_MAXIMUM_WAIT))
     standings=value['standings']
     optional_standings = {'leagues', 'mlb_divisions', 'nhl_divisions', 'nhl_wild_cards', 'nba_conferences', 'nfl_divisions', 'mls_conferences', 'nwsl', 'wnba'}
     if (not set(DEFAULT_SETTINGS['standings']) <= set(standings)

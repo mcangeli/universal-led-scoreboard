@@ -42,7 +42,7 @@ class EnglishFootballRenderer:
         self.rotation_seconds = rotation_seconds
         self.started = self.clock()
 
-    def _games(self):
+    def _cached_matches(self):
         matches = []
         for league in COMPETITIONS:
             if league not in self.enabled or league not in self.feeds:
@@ -51,12 +51,18 @@ class EnglishFootballRenderer:
             rows = cache.rows() if cache is not None else ()
             matches.extend(with_cached_records(match, rows) for match in self.feeds[league].games()
                            if match.league == league)
+        return matches
+
+    def _games(self, *, pool=None, matches=None):
+        if matches is None:
+            matches = self._cached_matches()
         # Live games outrank scheduled favorite fixtures. Apply favorites
         # within the live pool, not across matches in different states.
         live_present = self.external_live_games or any(is_live(match) for match in matches)
         # Select the live pool before applying favorite/fallback filtering.
         # Otherwise a scheduled favorite can hide a live nonfavorite.
-        matches = prioritize_live(matches)
+        matches = (prioritize_live(matches) if pool is None else
+                   [match for match in matches if is_live(match) == pool])
         return eligible_matches(matches, favorites=self.favorite_teams,
                                 mode="favorites" if self.mode == "favorite" else self.mode,
                                 interruption_policy=self.interruption_policy,
@@ -65,6 +71,10 @@ class EnglishFootballRenderer:
     def set_standings_caches(self, caches):
         """Attach existing background-refreshed caches without network access."""
         self.standings_caches = dict(caches or {})
+
+    def rotation_games(self):
+        matches = self._cached_matches()
+        return self._games(pool=True, matches=matches) + self._games(pool=False, matches=matches)
 
     def has_games(self):
         return bool(self._games())
@@ -84,6 +94,9 @@ class EnglishFootballRenderer:
         match = self.game()
         if match is None:
             return Framebuffer(64, 32)
+        return self.frame_for_game(match)
+
+    def frame_for_game(self, match):
         return render_soccer_screen(self.display.screen(match, self.clock()))
 
     def update(self, match):

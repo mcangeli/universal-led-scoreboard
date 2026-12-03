@@ -34,8 +34,12 @@ class ConfiguredNBARenderer:
         self.rotation_seconds = rotation_seconds
         self.started = self.clock()
 
-    def _eligible_games(self):
-        selected = select_games(self.feed.games(), self.favorite_teams, self.mode)
+    def _eligible_games(self, *, pool=None, games=None):
+        if games is None:
+            games = self.feed.games()
+        if pool is not None:
+            games = [game for game in games if (game.status == 'live') == pool]
+        selected = select_games(games, self.favorite_teams, self.mode)
         return filter_interrupted_games(selected, has_live_games=self.external_live_games,
                                         policy=self.interruption_policy)
 
@@ -68,6 +72,10 @@ class ConfiguredNBARenderer:
             self.scoring_alerts.observe(self.league.lower(), self.league,
                                         str(game.game_id), (event,),
                                         favorite_teams=self.favorite_teams)
+
+    def rotation_games(self):
+        games = tuple(self.feed.games())
+        return self._eligible_games(pool=True, games=games) + self._eligible_games(pool=False, games=games)
 
     def has_games(self):
         return bool(self._eligible_games())

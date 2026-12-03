@@ -35,18 +35,29 @@ class ConfiguredSoccerRenderer:
         self.rotation_seconds = rotation_seconds
         self.started = self.clock()
 
-    def _games(self):
+    def _cached_matches(self):
         rows = self.standings_cache.rows() if self.standings_cache is not None else ()
-        games = tuple(with_cached_records(game, rows) for game in self.feed.games()
+        return tuple(with_cached_records(game, rows) for game in self.feed.games()
                       if game.league == self.league)
+
+    def _games(self, *, pool=None, games=None):
+        if games is None:
+            games = self._cached_matches()
+        live_present = self.external_live_games or any(is_live(game) for game in games)
+        if pool is not None:
+            games = tuple(game for game in games if is_live(game) == pool)
         mode = "favorites" if self.mode == "favorite" else self.mode
         return eligible_matches(games, favorites=self.favorite_teams, mode=mode,
                                 interruption_policy=self.interruption_policy,
-                                has_live_games=self.external_live_games or any(is_live(g) for g in games))
+                                has_live_games=live_present)
 
     def set_standings_cache(self, cache):
         """Use an already-refreshed standings snapshot; never fetch in frame()."""
         self.standings_cache = cache
+
+    def rotation_games(self):
+        games = self._cached_matches()
+        return self._games(pool=True, games=games) + self._games(pool=False, games=games)
 
     def has_games(self):
         return bool(self._games())
@@ -66,6 +77,9 @@ class ConfiguredSoccerRenderer:
         game = self.game()
         if game is None:
             return Framebuffer(64, 32)
+        return self.frame_for_game(game)
+
+    def frame_for_game(self, game):
         return render_soccer_screen(self.display.screen(game, self.clock()))
 
     def update(self, match):

@@ -1,6 +1,8 @@
-"""Shared MLB/NHL/NBA frame rotation, preserving the MLB supplemental rotation."""
+"""Shared frame routing for the production board and standalone previews."""
 from __future__ import annotations
 
+from dataclasses import dataclass
+from typing import Callable
 import threading
 import time
 from pathlib import Path
@@ -8,16 +10,27 @@ from .clock_screen import ClockScreen
 from .weather_screen import WeatherScreen
 from .time_weather_settings import load_time_weather
 from .news_screen import NewsHeadlineScreen
-from .display import Framebuffer
+from .display import Framebuffer, splash
+from .fair_rotation import FairRotation, Slot, validate_maximum_wait
+from .soccer_rotation import FINAL_STATES, LIVE_STATES
 from .scoring_alert_screen import render_scoring_alert
 from .season_countdown_settings import current as current_countdown
 from .season_countdown_screen import SeasonCountdownScreen
 
 
+@dataclass(frozen=True)
+class Content:
+    seconds: float
+    render: Callable[[float], Framebuffer | None]
+    sport: str | None = None
+    game: object = None
+    cadence: int = 0
+
+
 class MultiSportRenderer:
     """Route cached frames without network access; retain legacy single-sport mode."""
 
-    def __init__(self, mlb_renderer, nhl_renderer, active_sport="mlb", clock=time.monotonic, news=None, settings_getter=None, nba_renderer=None, wnba_renderer=None, nfl_renderer=None, mls_renderer=None, nwsl_renderer=None, english_renderer=None, scoring_alerts=None, alert_renderer=None, standings_rotation=None, final_handoff=None, timezone_getter=None, soccer_standings_caches=None):
+    def __init__(self, mlb_renderer, nhl_renderer, active_sport="mlb", clock=time.monotonic, news=None, settings_getter=None, nba_renderer=None, wnba_renderer=None, nfl_renderer=None, mls_renderer=None, nwsl_renderer=None, english_renderer=None, scoring_alerts=None, alert_renderer=None, standings_rotation=None, final_handoff=None, timezone_getter=None, soccer_standings_caches=None, *, maximum_wait=None, wall_clock=time.time):
         self.mlb = mlb_renderer
         self.nhl = nhl_renderer
         self.nba = nba_renderer
@@ -57,15 +70,41 @@ class MultiSportRenderer:
         self._started = clock()
         self._plugin_schedule_key = None
         self._plugin_schedule = None
+        self._fair = (FairRotation(maximum_wait, wall_clock=wall_clock)
+                      if maximum_wait is not None else None)
+        self._live_rotation = FairRotation(wall_clock=wall_clock)
+        self._idle_slots = ()
+        self._current_content = None
+        self._current_entry = None
+        self._published_frame = splash()
+        self._priority = 'normal'
+        self._live_sources = ()
+        self._provider_errors = {}
+        self._retry_at = {}
+        self._news_cursors = {}
+        self._headline = None
+        self._headline_slot = None
+        self._regular_pages = 0
+        self._active_idle_entry = None
+        self._observed_live = set()
+        self._pending_finals = {}
+        self._game_selection_options = {}
+        self._cadence_pages = {}
         self.set_active_sport(active_sport)
 
     def set_bullpen_slots(self, slots):
         """Configure ordered, opt-in supplemental slots for every sport."""
         with self._lock:
-            self.bullpen_slots = tuple(slots)
-            self._bullpen_failures = {}
-            self._bullpen_error_types = {}
-            self._bullpen_retry_at = {}
+            new_slots = tuple(slots)
+            previous = ({self._plugin_key(i, plugin): i
+                         for i, plugin in enumerate(self.bullpen_slots)}
+                        if self._fair is not None else {})
+            for health in ('_bullpen_failures', '_bullpen_error_types', '_bullpen_retry_at'):
+                old_values = getattr(self, health)
+                setattr(self, health, {i: old_values[previous[key]] for i, plugin in enumerate(new_slots)
+                                      if (key := self._plugin_key(i, plugin)) in previous
+                                      and previous[key] in old_values})
+            self.bullpen_slots = new_slots
             self._plugin_schedule_key = None
             self._plugin_schedule = None
 
@@ -158,7 +197,7 @@ class MultiSportRenderer:
     def _supported(self):
         return ("mlb", "nhl") + (("nba",) if self.nba is not None else ()) + (("wnba",) if self.wnba is not None else ()) + (("nfl",) if self.nfl is not None else ()) + (("mls",) if self.mls is not None else ()) + (("nwsl",) if self.nwsl is not None else ()) + (("english",) if self.english is not None else ())
 
-    def configure_rotation(self, enabled_sports, interval=12, preferred="mlb"):
+    def configure_rotation(self, enabled_sports, interval=12, preferred="mlb", *, maximum_wait=None):
         supported = self._supported()
         enabled = tuple(s for s in supported if s in enabled_sports)
         if not enabled or preferred not in supported:
@@ -166,6 +205,8 @@ class MultiSportRenderer:
         if type(interval) not in (int, float) or not 1 <= interval <= 3600:
             raise ValueError("Invalid sport rotation interval")
         with self._lock:
+            if maximum_wait is not None:
+                self._fair.maximum_wait = validate_maximum_wait(maximum_wait)
             self._enabled = enabled
             self._auto_rotation = len(enabled) > 1
             self._active = preferred if preferred in enabled else enabled[0]
@@ -246,7 +287,297 @@ class MultiSportRenderer:
         slot = int(max(0, self.clock() - started) // interval)
         return available[slot % len(available)]
 
-    def frame(self):
+    def _rotation_games(self, settings):
+        idle, live = {}, {}
+        for sport in self._enabled:
+            adapter = self._renderer(sport)
+            if adapter is None:
+                continue
+            try:
+                games = adapter.rotation_games()
+            except Exception as exc:
+                self._provider_errors[f'games:{sport}'] = type(exc).__name__
+                continue
+            seconds = settings.get(sport, {}).get('rotation_seconds', self._interval)
+            for game in games:
+                game_id = next((str(value) for name in ('game_id', 'game_pk', 'match_id')
+                                if (value := getattr(game, name, None)) is not None), None)
+                if game_id is None:
+                    continue
+                league = getattr(game, 'league', sport)
+                game_live = game.status.strip().lower() in LIVE_STATES
+                key = f'game:{sport}:{league}:{game_id}'
+                draw = adapter.frame_for_game
+                if sport == 'mlb':
+                    render = lambda elapsed, draw=draw, game=game: draw(game, elapsed=elapsed)
+                else:
+                    render = lambda elapsed, draw=draw, game=game: draw(game)
+                (live if game_live else idle)[key] = Content(
+                    seconds, render, sport=sport, game=game)
+        return idle, live
+
+    def _retain_final_scores(self, idle, live, settings):
+        options = {
+            sport: (entry.get('mode'), tuple(entry.get('favorite_teams', ())),
+                    tuple(entry.get('enabled_leagues', ())))
+            for sport in self._enabled for entry in (settings.get(sport, {}),)
+        }
+        changed = {sport for sport, selection in self._game_selection_options.items()
+                   if options.get(sport) != selection}
+        self._game_selection_options = options
+        for key, entry in tuple(self._pending_finals.items()):
+            current = idle.get(key)
+            if (entry.sport in changed or key in live or
+                    (current and current.game.status.strip().lower() not in FINAL_STATES)):
+                del self._pending_finals[key]
+        for key, entry in idle.items():
+            if (key in self._observed_live and entry.sport not in changed
+                    and entry.game.status.strip().lower() in FINAL_STATES):
+                self._pending_finals[key] = entry
+        self._observed_live = set(live)
+        for key, entry in self._pending_finals.items():
+            idle.setdefault(key, entry)
+
+    def _supplemental_content(self, idle, settings, now):
+        directory = getattr(self.mlb, 'directory', None)
+        if directory is not None:
+            self._time_content(idle, directory)
+        if self.standings_rotation is not None:
+            standings = self.standings_rotation
+            def unavailable(league, exc):
+                self._provider_errors[f'standings:{league}'] = type(exc).__name__
+
+            pages = standings.rotation_pages(on_error=unavailable)
+            for (league, group), sections in pages.items():
+                idle[f'standings:{league}:{group}'] = Content(
+                    standings.page_seconds,
+                    lambda elapsed, sections=sections: standings.render_pages(sections, elapsed))
+        if self.news is not None:
+            self._news_content(idle, settings.get('news', {}))
+        for index, plugin in enumerate(self.bullpen_slots):
+            if now < self._bullpen_retry_at.get(index, 0):
+                continue
+            key = self._plugin_key(index, plugin)
+            idle[key] = Content(
+                max(1, min(3600, getattr(plugin, 'display_seconds', self._interval))),
+                lambda elapsed, index=index, plugin=plugin: self._draw_plugin(index, plugin),
+                cadence=max(1, int(getattr(plugin, 'appearance_every_pages', 1))))
+
+    def _time_content(self, idle, directory):
+        try:
+            preferences = load_time_weather(directory)
+        except Exception as exc:
+            self._provider_errors['time-weather'] = type(exc).__name__
+            preferences = {}
+        if preferences.get('clock_enabled') and (Path(directory) / 'time_weather.json').exists():
+            idle['clock'] = Content(self._interval, lambda elapsed: ClockScreen(
+                preferences['timezone'], preferences['time_format']).render(),
+                cadence=preferences['rotation_interval'])
+        weather = getattr(self.mlb, 'weather', None)
+        if weather is not None and preferences.get('weather_enabled'):
+            try:
+                snapshot = weather.snapshot()
+            except Exception as exc:
+                self._provider_errors['weather'] = type(exc).__name__
+            else:
+                if snapshot is not None:
+                    idle['weather'] = Content(self._interval, lambda elapsed: WeatherScreen(
+                        snapshot, preferences['temperature_unit']).render(),
+                        cadence=preferences['rotation_interval'])
+        try:
+            opening = current_countdown(
+                directory, provider=getattr(self.mlb, 'opening_feed', None),
+                season_active=False, live_game=False)
+        except Exception as exc:
+            self._provider_errors['countdown'] = type(exc).__name__
+        else:
+            if opening is not None:
+                idle['countdown'] = Content(self._interval,
+                                            lambda elapsed: SeasonCountdownScreen(opening).render())
+
+    def _news_content(self, idle, timing):
+        try:
+            items = self.news.items()
+        except Exception as exc:
+            self._provider_errors['news'] = type(exc).__name__
+            return
+        grouped = {}
+        for item in items:
+            key = item.source_id or f'news:{item.source.casefold()}'
+            grouped.setdefault(key, []).append(item)
+        self._news_cursors = {key: text for key, text in self._news_cursors.items()
+                              if key in grouped}
+        for key, headlines in grouped.items():
+            def render(elapsed, key=key, headlines=headlines):
+                if self._headline is None:
+                    strings = [item.text for item in headlines]
+                    previous = self._news_cursors.get(key)
+                    index = (strings.index(previous) + 1) % len(strings) if previous in strings else 0
+                    self._headline = headlines[index]
+                item = self._headline
+                return NewsHeadlineScreen(item.text, item.source,
+                    offset=int(elapsed * timing.get('scroll_chars_per_second', 3))).render()
+            idle[key] = Content(timing.get('headline_seconds', 12), render,
+                                cadence=timing.get('rotation_interval', 5))
+
+    @staticmethod
+    def _plugin_key(index, plugin):
+        return 'plugin:' + str(getattr(plugin, 'plugin_id', index))
+
+    def _draw_plugin(self, index, plugin):
+        try:
+            frame = plugin.frame(live_games=False, selected=True, now=self.clock())
+        except Exception as exc:
+            self._bullpen_error_types[index] = type(exc).__name__
+            failures = self._bullpen_failures.get(index, 0) + 1
+            self._bullpen_failures[index] = failures
+            if failures >= 3:
+                self._bullpen_retry_at[index] = self.clock() + 300
+            raise
+        if frame is not None:
+            self._bullpen_failures.pop(index, None)
+            self._bullpen_error_types.pop(index, None)
+            self._bullpen_retry_at.pop(index, None)
+        return frame
+
+    def _draw_rotation(self, rotation, content, now, publish, *, preferred=None):
+        slots = [Slot(key, entry.seconds) for key, entry in content.items()]
+        is_idle = rotation is self._fair
+        unavailable = {key for key in content if now < self._retry_at.get(key, 0)}
+        rotation.resume(now)
+        deferred = {key for key, entry in content.items() if entry.cadence and
+                    self._regular_pages - self._cadence_pages.get(key, 0) < entry.cadence}
+        while (key := rotation.select(slots, now, preferred=preferred, deferred=deferred,
+                                      unavailable=unavailable)) is not None:
+            entry = content[key]
+            if is_idle and self._headline_slot != rotation.turn:
+                self._headline = None
+                self._headline_slot = rotation.turn
+            try:
+                frame = entry.render(rotation.elapsed(now))
+            except Exception as exc:
+                self._provider_errors[key] = type(exc).__name__
+                frame = None
+            if frame is not None:
+                first_frame = not rotation.confirmed
+                self._publish(frame, publish, key, entry=entry,
+                              priority='normal' if is_idle else 'live')
+                rotation.rendered(self.clock())
+                if is_idle:
+                    self._active_idle_entry = entry
+                    if first_frame and entry.cadence:
+                        self._cadence_pages[key] = self._regular_pages
+                        if self._headline is not None:
+                            self._news_cursors[key] = self._headline.text
+                return frame
+            self._provider_errors.setdefault(key, 'Unavailable')
+            self._retry_at[key] = now + 5
+            unavailable.add(key)
+            rotation.interrupt()
+        return None
+
+    def _finish_idle_slot(self, now):
+        key = self._fair.active
+        confirmed = self._fair.confirmed
+        self._fair.finish_due(now)
+        if key is not None and confirmed and self._fair.active is None:
+            if self._active_idle_entry.cadence == 0:
+                self._regular_pages += 1
+            self._pending_finals.pop(key, None)
+            self._active_idle_entry = None
+
+    def _publish(self, frame, publish, key, *, entry=None, priority='normal'):
+        if publish is not None:
+            publish(frame)
+        self._published_frame = frame
+        self._current_content = key
+        self._current_entry = entry
+        self._priority = priority
+
+    def _fair_frame(self, publish):
+        now = self.clock()
+        settings = self.settings_getter() if self.settings_getter is not None else {}
+        self._provider_errors = {}
+        idle, live = self._rotation_games(settings)
+        self._live_sources = tuple(dict.fromkeys(entry.sport for entry in live.values()))
+        for sport in self._enabled:
+            adapter = self._renderer(sport)
+            if hasattr(adapter, 'external_live_games'):
+                adapter.external_live_games = bool(live)
+        self._finish_idle_slot(now)
+        self._retain_final_scores(idle, live, settings)
+        self._supplemental_content(idle, settings, now)
+        self._idle_slots = tuple(Slot(key, entry.seconds) for key, entry in idle.items())
+        self._fair.sync(self._idle_slots, now)
+        self._retry_at = {key: end for key, end in self._retry_at.items()
+                          if end > now and (key in idle or key in live)}
+        self._cadence_pages = {key: page for key, page in self._cadence_pages.items()
+                               if key in idle}
+        self._live_rotation.sync((Slot(key, entry.seconds) for key, entry in live.items()), now)
+        if self.scoring_alerts is not None and self.alert_renderer is not None:
+            event = self.scoring_alerts.next_alert(now, defer_start=True)
+            if event is not None:
+                self._fair.pause(now)
+                self._live_rotation.pause(now)
+                try:
+                    frame = self.alert_renderer(event)
+                    if frame is None:
+                        raise ValueError('Scoring alert returned no frame')
+                    self._publish(frame, publish, f'alert:{event.sport}', priority='scoring_alert')
+                except Exception:
+                    self.scoring_alerts.render_failed(event)
+                    raise
+                self.scoring_alerts.rendered(event, self.clock())
+                return frame
+        if live:
+            self._fair.pause(now)
+            frame = self._draw_rotation(self._live_rotation, live, now, publish)
+            if frame is not None:
+                return frame
+            frame = Framebuffer(64, 32)
+            self._publish(frame, publish, None, priority='live')
+            return frame
+        self._live_rotation.interrupt()
+        preferred = list(self._pending_finals) or [
+            key for key, entry in idle.items() if entry.sport == self._active]
+        preferred = min(preferred, key=lambda key: self._fair.last_shown.get(key, float('-inf')),
+                        default=None)
+        frame = self._draw_rotation(self._fair, idle, now, publish, preferred=preferred)
+        if frame is not None:
+            return frame
+        frame = splash()
+        self._publish(frame, publish, 'splash')
+        return frame
+
+    def published_frame(self):
+        with self._lock:
+            return self._published_frame
+
+    def rotation_diagnostics(self):
+        with self._lock:
+            data = self._fair.diagnostics(self._idle_slots, self.clock())
+            data.update(
+                current_source=self._current_content,
+                selected_sport=self._current_entry.sport if self._current_entry else None,
+                live_sports=list(self._live_sources),
+                priority=self._priority,
+                interruption=self._priority if self._priority != 'normal' else None,
+                pending_finals=list(self._pending_finals),
+                live_sources=list(self._live_rotation.eligible_since),
+                live_last_displayed_at=dict(self._live_rotation.last_displayed_at),
+                provider_errors=dict(self._provider_errors),
+                retrying_sources=list(self._retry_at),
+            )
+            return data
+
+    def frame(self, *, publish=None):
+        if self._fair is not None:
+            with self._lock:
+                self._sync_soccer_timezone()
+                return self._fair_frame(publish)
+        return self._legacy_frame()
+
+    def _legacy_frame(self):
         self._sync_soccer_timezone()
         # Optional scoring interruptions precede game/news rotation. A missing
         # adapter or disabled alerts leave the existing behavior unchanged.
@@ -474,6 +805,9 @@ class MultiSportRenderer:
         return renderer.frame() if renderer is not None else Framebuffer(64, 32)
 
     def game(self):
+        if self._fair is not None:
+            with self._lock:
+                return self._current_entry.game if self._current_entry is not None else None
         sport = self._selected()
         renderer = self._renderer(sport)
         return renderer.game() if renderer is not None else None

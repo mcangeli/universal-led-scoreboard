@@ -4,11 +4,23 @@ import logging
 
 _LOG = logging.getLogger(__name__)
 import time
+from dataclasses import replace
 
 from .automatic_news import AutomaticSportsNews
 from .news_feeds import MultiSourceNewsFeed, NewsSource
 from .news_settings import load_news_settings
 from .ticker import normalize_items
+
+
+def _cache_headlines(custom, automatic):
+    """Bound each feed's cache independently and retain its display identity."""
+    sources = {}
+    for kind, items in (('rss', custom), ('sports-news', automatic)):
+        for item in items:
+            key = f'{kind}:{item.source.casefold()}'
+            sources.setdefault(key, []).append(replace(item, source_id=key))
+    return [item for source in sources.values()
+            for item in normalize_items(source, max_items=30)]
 
 
 class BackgroundNews:
@@ -47,8 +59,7 @@ class BackgroundNews:
                             self._custom_sources = signature
                         custom = self._custom_feed.items() if self._custom_feed else []
                         automatic = self.automatic.items(settings)
-                        # Reserve capacity for configured custom feeds before automatic news.
-                        items = normalize_items(custom + automatic, max_items=max(200, len(custom)))
+                        items = _cache_headlines(custom, automatic)
                         with self._lock:
                             self._items = items
                             self._last_success = time.time()

@@ -55,14 +55,16 @@ class ConfiguredMLBRenderer:
             self._supplemental_stride=stride
             self._started=time.monotonic()
 
-    def _selection(self):
-        """Keep game and pregame page on the same rotation clock."""
+    def _eligible_games(self, *, pool=None, games=None):
+        """Return the provider snapshots eligible under the MLB selection policy."""
         current=self.settings()
         settings=current['mlb']
-        all_games=self.feed.games()
+        all_games=self.feed.games() if games is None else games
         policy=InterruptionPolicy(**current.get('game_interruptions', {}))
         all_games=filter_interrupted_games(all_games, has_live_games=getattr(self, 'external_live_games', False),
                                            policy=policy)
+        if pool is not None:
+            all_games = [game for game in all_games if (game.status == 'live') == pool]
         favorites=set(settings.get('favorite_teams',settings.get('favorite_team',['ATL'])))
         selected=select_games(all_games,list(favorites),settings['mode'])
         favorite_live=[g for g in all_games if g.status=='live' and (g.away in favorites or g.home in favorites)]
@@ -74,16 +76,26 @@ class ConfiguredMLBRenderer:
             games=favorite_live or all_live or selected
         else:
             games=all_live or selected
+        return games
+
+    def rotation_games(self):
+        games = tuple(self.feed.games())
+        return self._eligible_games(pool=True, games=games) + self._eligible_games(pool=False, games=games)
+
+    def _selection(self):
+        games = self._eligible_games()
         if not games:
-            return None,0
+            return None, 0
         with self._lock:
-            elapsed=max(0.0,time.monotonic()-self._started)
-        slot=settings['rotation_seconds']
-        index=int(elapsed//slot)%len(games)
-        game=games[index]
+            elapsed = max(0.0, time.monotonic() - self._started)
+        slot = self.settings()['mlb']['rotation_seconds']
+        game = games[int(elapsed // slot) % len(games)]
+        return game, self._game_page(game, elapsed % slot, slot)
+
+    def _game_page(self, game, within, slot):
+        settings = self.settings()['mlb']
         # Three pages per selected game's own slot, regardless of how many
         # other games are in rotation. Live/final games have one stable page.
-        within=elapsed%slot
         page=min(2,int(within*3/slot)) if game.status=='pregame' else 0
         if game.status=='live':
             classic=settings.get('live_classic_percent',50)
@@ -105,7 +117,7 @@ class ConfiguredMLBRenderer:
                 if position<cumulative:
                     page=selected
                     break
-        return game,page
+        return page
 
     def has_games(self):
         policy=InterruptionPolicy(**self.settings().get('game_interruptions', {}))
@@ -132,7 +144,6 @@ class ConfiguredMLBRenderer:
         return self._selection()[0]
 
     def frame(self):
-        palette=read_config(self.directory)
         game,page=self._selection()
         # Supplemental pages must not interrupt any eligible live MLB game,
         # even if the currently selected game is not live.
@@ -167,17 +178,26 @@ class ConfiguredMLBRenderer:
                 return splash()
         if not game:
             return splash()
-        if page==3:
+        within = 0
+        slot = 1
+        if page in (3, 4):
             with self._lock:
-                elapsed=max(0.0,time.monotonic()-self._started)
+                elapsed = max(0.0, time.monotonic() - self._started)
+            slot = self.settings()['mlb']['rotation_seconds']
+            within = elapsed % slot
+        return ConfiguredMLBRenderer._render_game(self, game, page, within, slot)
+
+    def frame_for_game(self, game, *, elapsed=0):
+        slot = self.settings()['mlb']['rotation_seconds']
+        return self._render_game(game, self._game_page(game, elapsed, slot), elapsed, slot)
+
+    def _render_game(self, game, page, within, slot):
+        palette = read_config(self.directory)
+        if page==3:
             # About three glyphs per second; short surnames remain stationary.
-            offset=int(elapsed*3)
+            offset=int(within*3)
             return MLBLiveDetailsScreen(game,palette['scoreboard'],offset=offset).render()
         if page==4:
-            with self._lock:
-                elapsed=max(0.0,time.monotonic()-self._started)
-            slot=self.settings()['mlb']['rotation_seconds']
-            within=elapsed%slot
             mlb=self.settings()['mlb']
             classic=mlb.get('live_classic_percent',50)
             matchup=mlb.get('live_matchup_percent',25)

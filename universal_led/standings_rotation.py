@@ -36,35 +36,48 @@ class StandingsRotation:
         if changed:
             self.started = self.clock()
 
-    def _pages(self):
+    def _pages(self, on_error=None):
         if not self.enabled:
             return ()
         # One logical slot per competition/division. Its internal pages share
         # the configured slot duration instead of each consuming a full slot.
         competitions = []
         for league, cache in self.caches.items():
-            # The policy is a cached, local-only decision. Never perform
-            # schedule/API lookups in the display loop.
-            if self.season_policy is not None and not self.season_policy(league):
-                continue
-            if self.selected_leagues is not None and league not in self.selected_leagues:
-                continue
-            rows = cache.rows()
-            if not rows:
-                continue
-            groups = {}
-            for row in rows:
-                groups.setdefault(row.group, []).append(row)
-            for group_rows in groups.values():
-                if any(row.rank is None for row in group_rows):
-                    continue
-                ordered = order_standings(group_rows)
-                page_size = 5 if ordered[0].league == "MLB" else 3
-                pages = tuple((league, ordered, offset)
-                              for offset in range(0, len(ordered), page_size))
-                if pages:
-                    competitions.append(pages)
+            try:
+                competitions.extend(self._competition_pages(league, cache))
+            except Exception as exc:
+                if on_error is None:
+                    raise
+                on_error(league, exc)
         return tuple(competitions)
+
+    def _competition_pages(self, league, cache):
+        # The policy is a cached, local-only decision.
+        if self.season_policy is not None and not self.season_policy(league):
+            return
+        if self.selected_leagues is not None and league not in self.selected_leagues:
+            return
+        groups = {}
+        for row in cache.rows():
+            groups.setdefault(row.group, []).append(row)
+        for group_rows in groups.values():
+            if any(row.rank is None for row in group_rows):
+                continue
+            ordered = order_standings(group_rows)
+            page_size = 5 if ordered[0].league == "MLB" else 3
+            yield tuple((league, ordered, offset)
+                        for offset in range(0, len(ordered), page_size))
+
+    def rotation_pages(self, *, on_error=None):
+        return {(pages[0][0], pages[0][1][0].group): pages
+                for pages in self._pages(on_error)}
+
+    def render_pages(self, pages, elapsed):
+        section = min(len(pages) - 1, int(elapsed * len(pages) / self.page_seconds))
+        league, rows, offset = pages[section]
+        label = (rows[0].group.replace('_', ' ') if rows[0].league == 'MLB'
+                 else rows[0].group if rows[0].league in ('NHL', 'NBA', 'NFL', 'MLS') else league)
+        return render_standings(label, rows, offset=offset)
 
     def has_pages(self):
         return bool(self._pages())
@@ -93,9 +106,4 @@ class StandingsRotation:
         league_pages = pages[index]
         elapsed = max(0, self.clock() - self.started)
         within_slot = elapsed % self.page_seconds
-        section = min(len(league_pages) - 1,
-                      int(within_slot * len(league_pages) / self.page_seconds))
-        league, rows, offset = league_pages[section]
-        label = (rows[0].group.replace('_', ' ') if rows[0].league == 'MLB'
-                 else rows[0].group if rows[0].league in ('NHL', 'NBA', 'NFL', 'MLS') else league)
-        return render_standings(label, rows, offset=offset)
+        return self.render_pages(league_pages, within_slot)

@@ -6,8 +6,9 @@ from universal_led import configurator
 class SportsSaveFeedbackTests(unittest.TestCase):
     def test_sport_form_edits_compare_with_saved_snapshot(self):
         html = configurator.HTML
-        self.assertIn("event.target.closest('#sports-configure')", html)
+        self.assertIn("event.target.closest('#sports-configure, #sports-rotation')", html)
         self.assertIn("function sportsFormSnapshot()", html)
+        self.assertIn("#sports-configure textarea, #maximum-content-wait", html)
         self.assertIn("!['english-team-search','sport-picker'].includes(el.id)", html)
         self.assertIn("sportsFormSnapshot()!==savedSportsForm", html)
         self.assertIn("sportsSettingsDirty=savedSportsForm!==null", html)

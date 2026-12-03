@@ -8,6 +8,8 @@ from dataclasses import asdict, dataclass
 from functools import wraps
 from threading import RLock
 
+from .scoring_alert_eligibility import in_favorite_alert_scope
+
 
 def synchronized(method):
     @wraps(method)
@@ -132,17 +134,7 @@ class ScoringAlerts:
         favorites = {str(t).upper() for t in favorite_teams}
         accepted = tuple(
             e for e in new
-            if self._allowed(e) and (
-                self.scope == "all"
-                or e.team_id.upper() in favorites
-                or (
-                    e.sport == "soccer"
-                    and e.league in ("EPL", "CHAMPIONSHIP", "LEAGUE_ONE", "LEAGUE_TWO")
-                    and bool(favorites.intersection((
-                        e.home_club_key.upper(), e.away_club_key.upper()
-                    )))
-                )
-            )
+            if self._allowed(e) and (self.scope == "all" or in_favorite_alert_scope(e, favorites))
         )
         for event in accepted:
             if self._clock is not None:

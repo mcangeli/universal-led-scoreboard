@@ -15,6 +15,7 @@ class TickerItem:
     category: str = 'news'
     priority: int = 0
     url: str | None = None
+    source_id: str | None = None
 
     def __post_init__(self):
         if not self.source.strip() or not self.text.strip():
@@ -30,7 +31,7 @@ def normalize_items(items: Iterable[TickerItem], *, max_items: int = 30) -> list
     seen = set()
     unique = []
     for item in items:
-        key = (item.source.casefold(), ' '.join(item.text.split()).casefold())
+        key = (item.source_id or item.source.casefold(), ' '.join(item.text.split()).casefold())
         if key not in seen:
             seen.add(key)
             unique.append(item)

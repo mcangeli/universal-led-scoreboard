@@ -1,5 +1,14 @@
 """Fair idle scheduling, independent of frame refresh frequency."""
+import time
 from dataclasses import dataclass
+
+DEFAULT_MAXIMUM_WAIT = 300
+
+
+def validate_maximum_wait(value):
+    if type(value) is not int or not 1 <= value <= 86400:
+        raise ValueError('Maximum content wait must be a whole number from 1 to 86400 seconds')
+    return value
 
 
 @dataclass(frozen=True)
@@ -9,64 +18,119 @@ class Slot:
 
 
 class FairRotation:
-    def __init__(self, maximum_wait=300):
-        self.maximum_wait = maximum_wait
+    def __init__(self, maximum_wait=DEFAULT_MAXIMUM_WAIT, *, wall_clock=time.time):
+        self.maximum_wait = validate_maximum_wait(maximum_wait)
+        self.wall_clock = wall_clock
         self.last_shown = {}
+        self.last_displayed_at = {}
         self.eligible_since = {}
         self.active = None
         self.started = None
         self.completed = {}
         self._confirmed = False
+        self._duration = None
+        self._paused_at = None
+        self.turn = 0
 
-    def select(self, slots, now, *, preferred=None):
-        slots = {slot.key: slot for slot in slots if slot.seconds > 0}
-        for key in tuple(self.eligible_since):
-            if key not in slots:
-                self.eligible_since.pop(key)
-                self.last_shown.pop(key, None)
-        for key in slots:
+    def sync(self, slots, now):
+        keys = {slot.key for slot in slots if slot.seconds > 0}
+        for key in self.eligible_since.keys() - keys:
+            self.eligible_since.pop(key)
+            self.last_shown.pop(key, None)
+            self.last_displayed_at.pop(key, None)
+            self.completed.pop(key, None)
+        for key in keys:
             self.eligible_since.setdefault(key, now)
-        if self.active in slots and now - self.started < slots[self.active].seconds:
+
+    def finish_due(self, now):
+        if self.active is not None and self.elapsed(now) >= self._duration:
+            if self._confirmed:
+                self.completed[self.active] = self.completed.get(self.active, 0) + 1
+            self.interrupt()
+
+    def select(self, slots, now, *, preferred=None, deferred=(), unavailable=()):
+        slots = {slot.key: slot for slot in slots if slot.seconds > 0}
+        self.sync(slots.values(), now)
+        slots = {key: slot for key, slot in slots.items() if key not in unavailable}
+        if self.active not in slots:
+            self.interrupt()
+        self.resume(now)
+        self.finish_due(now)
+        if self.active is not None or not slots:
             return self.active
-        if self.active is not None and self._confirmed:
-            self.completed[self.active] = self.completed.get(self.active, 0) + 1
-        self.active = None
-        self._confirmed = False
-        if not slots:
-            return None
-        def age(key):
-            return now - self.last_shown.get(key, self.eligible_since[key])
-        oldest = max(slots, key=age)
-        # Reserve enough time for a full sweep before the deadline.
-        budget = sum(slot.seconds for slot in slots.values())
-        if preferred in slots and age(oldest) + budget < self.maximum_wait:
-            selected = preferred
-        else:
-            selected = oldest
-        self.active = selected
+
+        def deadline(key):
+            return self.last_shown.get(key, self.eligible_since[key]) + self.maximum_wait
+
+        ordered = sorted(slots, key=lambda key: (
+            deadline(key), key in self.last_shown, key != preferred))
+        chosen = ordered[0]
+        # Honor preferences only when the full remaining sweep fits. In an
+        # overloaded cycle, every slot gets one turn before any gets another.
+        if sum(slot.seconds for slot in slots.values()) < self.maximum_wait:
+            candidate = preferred if preferred in slots and preferred not in deferred else chosen
+            if candidate in deferred:
+                candidate = next((key for key in ordered if key not in deferred), chosen)
+            start = now + slots[candidate].seconds
+            for key in ordered:
+                if key == candidate:
+                    continue
+                if start >= deadline(key):
+                    break
+                start += slots[key].seconds
+            else:
+                chosen = candidate
+        self.turn += 1
+        self.active = chosen
         self.started = now
-        return selected
+        self._duration = slots[chosen].seconds
+        return chosen
+
+    @property
+    def confirmed(self):
+        return self._confirmed
+
+    def elapsed(self, now):
+        end = now if self._paused_at is None else self._paused_at
+        return max(0, end - self.started) if self.started is not None else 0
 
     def rendered(self, now):
         if self.active is not None and not self._confirmed:
+            self.started = now
             self.last_shown[self.active] = now
+            self.last_displayed_at[self.active] = self.wall_clock()
             self._confirmed = True
+
+    def pause(self, now):
+        if self.active is not None and self._paused_at is None:
+            self.finish_due(now)
+            if self.active is not None:
+                self._paused_at = now
+
+    def resume(self, now):
+        if self._paused_at is not None:
+            self.started += now - self._paused_at
+            self._paused_at = None
 
     def interrupt(self):
         self.active = None
         self.started = None
         self._confirmed = False
+        self._paused_at = None
 
     def diagnostics(self, slots, now):
-        slots = [slot for slot in slots if slot.seconds > 0]
-        budget = sum(slot.seconds for slot in slots)
+        slots = {slot.key: slot.seconds for slot in slots if slot.seconds > 0}
+        budget = sum(slots.values())
         return {
             'maximum_wait_seconds': self.maximum_wait,
             'minimum_cycle_seconds': budget,
             'capacity_exceeded': budget > self.maximum_wait,
             'active': self.active,
-            'last_shown': dict(self.last_shown),
-            'overdue': [slot.key for slot in slots
-                        if now - self.last_shown.get(slot.key,
-                            self.eligible_since.get(slot.key, now)) >= self.maximum_wait],
+            'eligible_sources': list(slots),
+            'last_displayed_at': {key: self.last_displayed_at[key] for key in slots
+                                  if key in self.last_displayed_at},
+            'never_displayed': [key for key in slots if key not in self.last_displayed_at],
+            'overdue': [key for key in slots
+                        if now - self.last_shown.get(key, self.eligible_since.get(key, now))
+                        >= self.maximum_wait],
         }

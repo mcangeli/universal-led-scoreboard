@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.9.4 (development)
+
+### Added
+
+- Unified production idle rotation for eligible games, standings, clock, weather, countdown, individual sports and custom RSS feeds, and native plugins.
+- Configurable maximum idle content wait, defaulting to 300 seconds, with dashboard diagnostics for eligibility, last display, overdue content, capacity, and live or scoring interruptions.
+
+### Fixed
+
+- Live games rotate by fixture across and within enabled sports. Scoring alerts and live games pause idle content, and final scores observed at completion retain a full idle slot opportunity.
+- The public board preview reads the same successfully published frame as the matrix. Repeated requests and feed refreshes preserve active slot timing, headline position, and display accounting.
+- Isolated provider and plugin failures leave healthy sources in rotation. News caches are bounded per source so a large feed cannot consume another source's space.
+- Wi-Fi rollback retains the original state file identity across its delay, including when the filesystem quickly reuses released inodes.
+
 ## v0.9.3 (2026-11-21, release candidate)
 
 ### Fixed
