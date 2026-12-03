@@ -27,7 +27,7 @@ class WeatherWorker:
 
     def refresh(self):
         settings = load_time_weather(self.directory)
-        if settings['weather_enabled'] and settings['location'].strip():
+        if (settings['weather_enabled'] or settings['forecast_enabled']) and settings['location'].strip():
             provider=settings['weather_provider']
             if provider != self._provider:
                 self._provider=provider

@@ -1,10 +1,12 @@
 """Regression tests for global idle clock/weather scheduling."""
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
 from universal_led.multisport_runtime import MultiSportRenderer
+from universal_led.weather_feed import ForecastDay, WeatherSnapshot
 
 
 class FakeRenderer:
@@ -39,6 +41,25 @@ class FakeScreen:
 
 
 class IdleTimeWeatherTests(unittest.TestCase):
+    def test_forecast_registers_a_separate_fifteen_second_slot(self):
+        day = ForecastDay(date(2026, 12, 4), 52, 34, 0)
+        snapshot = WeatherSnapshot('Test', 40, 50, 30, 0, '', forecast=(day,))
+        with tempfile.TemporaryDirectory() as directory:
+            runtime, _ = self.make_runtime(directory, FakeWeather(snapshot))
+            settings = {'weather_enabled': True, 'forecast_enabled': True,
+                        'temperature_unit': 'fahrenheit', 'rotation_interval': 5}
+            with patch('universal_led.multisport_runtime.load_time_weather', return_value=settings), \
+                 patch('universal_led.multisport_runtime.current_countdown', return_value=None):
+                idle = {}
+                runtime._time_content(idle, directory)
+                self.assertEqual(set(idle), {'weather', 'weather-forecast'})
+                self.assertEqual(idle['weather-forecast'].seconds, 15)
+                self.assertEqual(idle['weather-forecast'].render(0).width, 64)
+                settings['forecast_enabled'] = False
+                idle.clear()
+                runtime._time_content(idle, directory)
+                self.assertEqual(set(idle), {'weather'})
+
     def make_runtime(self, directory, weather, *, live=False):
         now = [0.0]
         mlb = FakeRenderer("mlb", live=live)

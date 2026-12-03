@@ -9,6 +9,7 @@ DEFAULT_TIME_WEATHER = {
     'version': 1,
     'clock_enabled': True,
     'weather_enabled': False,
+    'forecast_enabled': False,
     'weather_provider': 'open-meteo',
     'timezone': 'America/New_York',
     'time_format': '12h',
@@ -19,11 +20,13 @@ DEFAULT_TIME_WEATHER = {
 
 
 def validate_time_weather(value):
+    if isinstance(value, dict) and 'forecast_enabled' not in value:
+        value = {**value, 'forecast_enabled': False}
     if not isinstance(value, dict) or set(value) != set(DEFAULT_TIME_WEATHER):
         raise ValueError('Invalid time/weather settings')
     if type(value['version']) is not int or value['version'] != 1:
         raise ValueError('Unsupported time/weather version')
-    for key in ('clock_enabled', 'weather_enabled'):
+    for key in ('clock_enabled', 'weather_enabled', 'forecast_enabled'):
         if type(value[key]) is not bool:
             raise ValueError('Invalid toggle: ' + key)
     if not isinstance(value['timezone'], str) or len(value['timezone']) > 100:

@@ -4,6 +4,8 @@
 
 ### Added
 
+- Optional three-day forecast card with condition icons and daily highs and lows, alongside current weather in idle rotation.
+
 - Unified production idle rotation for eligible games, standings, clock, weather, countdown, individual sports and custom RSS feeds, and native plugins.
 - Configurable maximum idle content wait, defaulting to 300 seconds, with dashboard diagnostics for eligibility, last display, overdue content, capacity, and live or scoring interruptions.
 

@@ -112,6 +112,8 @@ Universal LED Scoreboard draws inspiration and foundational design ideas from th
 
 See [LICENSE](LICENSE) for this repository's license. Reused code, artwork, logos and data feeds may have additional licensing or attribution requirements.
 
+Enable the optional 3-day forecast under **Display → Time & Weather**. It shows the next three local days together and uses one 15-second idle slot.
+
 ## Changelog
 
 See the [Changelog](CHANGELOG.md) for release notes.

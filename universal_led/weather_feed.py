@@ -1,11 +1,19 @@
 """Open-Meteo weather lookup and network-independent cached snapshots."""
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import json
 import threading
 import time
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+
+
+@dataclass(frozen=True)
+class ForecastDay:
+    day: date
+    high: float
+    low: float
+    weather_code: int
 
 
 @dataclass(frozen=True)
@@ -17,6 +25,7 @@ class WeatherSnapshot:
     weather_code: int
     observed_at: str
     is_day: bool = True
+    forecast: tuple[ForecastDay, ...] = ()
 
 
 def weather_description(code):
@@ -63,18 +72,26 @@ def fetch_weather(location, unit='fahrenheit', *, get_json=None):
     place = places[0]
     args = {'latitude': place['latitude'], 'longitude': place['longitude'],
             'current': 'temperature_2m,weather_code,is_day',
-            'daily': 'temperature_2m_max,temperature_2m_min',
-            'temperature_unit': unit, 'timezone': 'auto', 'forecast_days': 1}
+            'daily': 'temperature_2m_max,temperature_2m_min,weather_code',
+            'temperature_unit': unit, 'timezone': 'auto', 'forecast_days': 4}
     data = get_json('https://api.open-meteo.com/v1/forecast?' + urlencode(args))
     current = data['current']
     daily = data['daily']
+    forecast = []
+    for day, high, low, code in zip(
+            daily.get('time', [])[1:4], daily['temperature_2m_max'][1:4],
+            daily['temperature_2m_min'][1:4], daily.get('weather_code', [])[1:4]):
+        try:
+            forecast.append(ForecastDay(date.fromisoformat(day), float(high), float(low), int(code)))
+        except (TypeError, ValueError):
+            continue
     return WeatherSnapshot(
         location=place['name'], temperature=float(current['temperature_2m']),
         high=float(daily['temperature_2m_max'][0]),
         low=float(daily['temperature_2m_min'][0]),
         weather_code=int(current['weather_code']),
         observed_at=str(current.get('time') or datetime.now(timezone.utc).isoformat()),
-        is_day=bool(int(current.get('is_day', 1))))
+        is_day=bool(int(current.get('is_day', 1))), forecast=tuple(forecast))
 
 
 class BackgroundWeather:

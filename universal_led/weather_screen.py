@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from .display import Framebuffer
 from .mlb_classic import small
-from .weather_feed import WeatherSnapshot, weather_description
+from .weather_feed import ForecastDay, WeatherSnapshot, weather_description
 from .weather_icons import draw_weather_icon
 from .safe_layout import MARGIN, fit_small
 
@@ -31,4 +31,29 @@ class WeatherScreen:
         small(frame, fit_small(label, 38), 24, 18, blue)
         high_low = f'H{round(self.weather.high)} L{round(self.weather.low)}'
         small(frame, fit_small(high_low, 60), MARGIN, 25, gold)
+        return frame
+
+
+@dataclass(frozen=True)
+class ForecastScreen:
+    days: tuple[ForecastDay, ...]
+    unit: str = 'fahrenheit'
+
+    def render(self):
+        frame = Framebuffer(64, 32)
+        weekdays = ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN')
+        suffix = 'F' if self.unit == 'fahrenheit' else 'C'
+        for column, day in enumerate(self.days[:3]):
+            center = 11 + 21 * column
+            icon = Framebuffer(18, 18)
+            draw_weather_icon(icon, 0, 0, day.weather_code)
+            for y in range(13):
+                for x in range(15):
+                    frame.pixel(center - 7 + x, 7 + y, icon.pixels[y * 17 // 12][x * 17 // 14])
+            for y, text, color in (
+                (1, weekdays[day.day.weekday()], (235, 235, 225)),
+                (20, f'{round(day.high)}{suffix}', (255, 176, 81)),
+                (26, f'{round(day.low)}{suffix}', (112, 182, 240)),
+            ):
+                small(frame, text, center - (len(text) * 4 - 1) // 2, y, color)
         return frame

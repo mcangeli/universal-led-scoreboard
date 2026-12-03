@@ -2,7 +2,7 @@
 from urllib.parse import urlencode, parse_qsl
 import re
 from datetime import datetime, timezone, timedelta
-from .weather_feed import WeatherSnapshot, _get_json
+from .weather_feed import ForecastDay, WeatherSnapshot, _get_json
 
 
 _STATE_CODES = dict(zip(
@@ -48,6 +48,7 @@ def fetch_openweathermap(location, unit='fahrenheit', api_key='', *, get_json=No
     low = float(main.get('temp_min', main['temp']))
     # The free 5-day / 3-hour forecast is a better daily H/L estimate than
     # current-weather temp_min/temp_max. Group by the location's local day.
+    outlook = []
     try:
         forecast_args = dict(parse_qsl(args))
         forecast = get_json('https://api.openweathermap.org/data/2.5/forecast?' + urlencode(forecast_args))
@@ -55,14 +56,43 @@ def fetch_openweathermap(location, unit='fahrenheit', api_key='', *, get_json=No
         local_zone = timezone(timedelta(seconds=offset))
         reference = int(data.get('dt') or datetime.now(timezone.utc).timestamp())
         today = datetime.fromtimestamp(reference, local_zone).date()
-        periods = [entry for entry in forecast.get('list', [])
-                   if datetime.fromtimestamp(int(entry['dt']), local_zone).date() == today]
-        if periods:
-            high = max(float(entry['main'].get('temp_max', entry['main']['temp'])) for entry in periods)
-            low = min(float(entry['main'].get('temp_min', entry['main']['temp'])) for entry in periods)
+        periods_by_day = {}
+        for entry in forecast.get('list', []):
+            local_time = datetime.fromtimestamp(int(entry['dt']), local_zone)
+            periods_by_day.setdefault(local_time.date(), []).append((local_time, entry))
+        for days_ahead in range(4):
+            day = today + timedelta(days=days_ahead)
+            periods = periods_by_day.get(day, ())
+            if not periods:
+                continue
+            day_high = max(float(entry['main'].get('temp_max', entry['main']['temp']))
+                           for _, entry in periods)
+            day_low = min(float(entry['main'].get('temp_min', entry['main']['temp']))
+                          for _, entry in periods)
+            if days_ahead == 0:
+                high, low = day_high, day_low
+                continue
+            _, midday = min(periods, key=lambda period: abs(
+                period[0].hour * 60 + period[0].minute - 12 * 60))
+            if midday.get('weather'):
+                outlook.append(ForecastDay(day, day_high, day_low, _condition_code(midday)))
     except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError):
         pass
 
+    return WeatherSnapshot(
+        location=display_location or str(data.get('name') or location.strip()),
+        temperature=float(main['temp']),
+        high=high,
+        low=low,
+        weather_code=_condition_code(data),
+        observed_at=str(data.get('dt', '')),
+        is_day=(int(data['sys']['sunrise']) <= int(data['dt']) < int(data['sys']['sunset'])
+                if all(key in data.get('sys', {}) for key in ('sunrise', 'sunset')) and 'dt' in data
+                else True),
+        forecast=tuple(outlook))
+
+
+def _condition_code(data):
     conditions = data.get('weather') or []
     code = int(conditions[0].get('id', 800)) if conditions else 800
     if 200 <= code < 300:
@@ -81,13 +111,4 @@ def fetch_openweathermap(location, unit='fahrenheit', api_key='', *, get_json=No
         wmo = 2
     else:
         wmo = 3
-    return WeatherSnapshot(
-        location=display_location or str(data.get('name') or location.strip()),
-        temperature=float(main['temp']),
-        high=high,
-        low=low,
-        weather_code=wmo,
-        observed_at=str(data.get('dt', '')),
-        is_day=(int(data['sys']['sunrise']) <= int(data['dt']) < int(data['sys']['sunset'])
-                if all(key in data.get('sys', {}) for key in ('sunrise', 'sunset')) and 'dt' in data
-                else True))
+    return wmo

@@ -7,7 +7,7 @@ import threading
 import time
 from pathlib import Path
 from .clock_screen import ClockScreen
-from .weather_screen import WeatherScreen
+from .weather_screen import ForecastScreen, WeatherScreen
 from .time_weather_settings import load_time_weather
 from .news_screen import NewsHeadlineScreen
 from .display import Framebuffer, splash
@@ -374,15 +374,19 @@ class MultiSportRenderer:
                 preferences['timezone'], preferences['time_format']).render(),
                 cadence=preferences['rotation_interval'])
         weather = getattr(self.mlb, 'weather', None)
-        if weather is not None and preferences.get('weather_enabled'):
+        if weather is not None and (preferences.get('weather_enabled') or preferences.get('forecast_enabled')):
             try:
                 snapshot = weather.snapshot()
             except Exception as exc:
                 self._provider_errors['weather'] = type(exc).__name__
             else:
-                if snapshot is not None:
+                if snapshot is not None and preferences.get('weather_enabled'):
                     idle['weather'] = Content(self._interval, lambda elapsed: WeatherScreen(
                         snapshot, preferences['temperature_unit']).render(),
+                        cadence=preferences['rotation_interval'])
+                if preferences.get('forecast_enabled') and getattr(snapshot, 'forecast', ()):
+                    idle['weather-forecast'] = Content(15, lambda elapsed: ForecastScreen(
+                        snapshot.forecast, preferences['temperature_unit']).render(),
                         cadence=preferences['rotation_interval'])
         try:
             opening = current_countdown(
