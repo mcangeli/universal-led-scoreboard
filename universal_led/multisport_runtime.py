@@ -411,18 +411,29 @@ class MultiSportRenderer:
             grouped.setdefault(key, []).append(item)
         self._news_cursors = {key: text for key, text in self._news_cursors.items()
                               if key in grouped}
+        horizontal = timing.get('headline_mode') == 'horizontal'
+        speed = timing.get('scroll_chars_per_second', 3)
         for key, headlines in grouped.items():
-            def render(elapsed, key=key, headlines=headlines):
+            strings = [item.text for item in headlines]
+            previous = self._news_cursors.get(key)
+            index = (strings.index(previous) + 1) % len(strings) if previous in strings else 0
+            active = self._fair.active == key and self._headline_slot == self._fair.turn
+            item = self._headline if active and self._headline is not None else headlines[index]
+
+            def render(elapsed, item=item):
                 if self._headline is None:
-                    strings = [item.text for item in headlines]
-                    previous = self._news_cursors.get(key)
-                    index = (strings.index(previous) + 1) % len(strings) if previous in strings else 0
-                    self._headline = headlines[index]
-                item = self._headline
-                return NewsHeadlineScreen(item.text, item.source,
-                    offset=int(elapsed * timing.get('scroll_chars_per_second', 3))).render()
-            idle[key] = Content(timing.get('headline_seconds', 12), render,
-                                cadence=timing.get('rotation_interval', 5))
+                    self._headline = item
+                shown = self._headline
+                offset = int(elapsed * speed * (4 if horizontal else 1))
+                if horizontal:
+                    return NewsHeadlineScreen(shown.text, shown.source, offset=offset,
+                                              horizontal=True).render()
+                return NewsHeadlineScreen(shown.text, shown.source, offset=offset).render()
+
+            duration = timing.get('headline_seconds', 12)
+            if horizontal:
+                duration = max(duration, 1 + NewsHeadlineScreen.ticker_seconds(item.text, speed))
+            idle[key] = Content(duration, render, cadence=timing.get('rotation_interval', 5))
 
     @staticmethod
     def _plugin_key(index, plugin):

@@ -24,6 +24,7 @@ from universal_led.display import Framebuffer
 from universal_led.mlb_classic import BaseballGame
 from universal_led.multisport_runtime import MultiSportRenderer
 from universal_led.news_background import _cache_headlines
+from universal_led.news_screen import NewsHeadlineScreen
 from universal_led.nhl_data import HockeyGame
 from universal_led.nhl_engine import ConfiguredNHLRenderer
 from universal_led.runtime_settings import ConfiguredMLBRenderer
@@ -103,6 +104,25 @@ class UnifiedMultisportTests(unittest.TestCase):
         self.assertIsInstance(frame, Framebuffer)
         self.assertEqual((frame.width, frame.height), (64, 32))
         return self.board.rotation_diagnostics()['current_source']
+
+    def test_horizontal_headline_extends_capacity_and_resumes_at_the_same_pixel(self):
+        title = 'A LONG HEADLINE WITH ENOUGH WORDS FOR THE TICKER TO SCROLL'
+        self.news.entries = [TickerItem('AP', title, source_id='rss:ap')]
+        self.options['news'].update(headline_mode='horizontal', scroll_chars_per_second=3)
+        self.assertEqual(self.render(0), 'rss:ap')
+        status = self.board.rotation_diagnostics()
+        seconds = 1 + NewsHeadlineScreen.ticker_seconds(title, 3)
+        self.assertEqual(status['slot_seconds'], {'rss:ap': seconds})
+        self.assertEqual(status['minimum_cycle_seconds'], seconds)
+        self.assertEqual(self.render(2), 'rss:ap')
+        at_two_seconds = self.board.published_frame().ppm()
+        self.mlb_games.entries = [baseball(1, 'live')]
+        self.render(2)
+        self.mlb_games.entries.clear()
+        self.assertEqual(self.render(20), 'rss:ap')
+        self.assertEqual(self.board.published_frame().ppm(), at_two_seconds)
+        self.assertNotEqual(self.board.published_frame().ppm(),
+                            NewsHeadlineScreen(title, 'AP', horizontal=True).render().ppm())
 
     def test_every_source_uses_the_production_path_even_over_capacity(self):
         self.mlb_games.entries = [baseball(1), baseball(2, 'final')]
