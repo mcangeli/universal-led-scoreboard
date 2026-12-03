@@ -46,7 +46,9 @@ class BackgroundNews:
                             self._custom_feed = MultiSourceNewsFeed(sources) if sources else None
                             self._custom_sources = signature
                         custom = self._custom_feed.items() if self._custom_feed else []
-                        items = normalize_items(self.automatic.items(settings) + custom, max_items=200)
+                        automatic = self.automatic.items(settings)
+                        # Reserve capacity for configured custom feeds before automatic news.
+                        items = normalize_items(custom + automatic, max_items=max(200, len(custom)))
                         with self._lock:
                             self._items = items
                             self._last_success = time.time()
