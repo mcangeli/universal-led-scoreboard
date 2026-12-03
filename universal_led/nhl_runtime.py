@@ -1,5 +1,9 @@
 """NHL background worker and team selection."""
 import threading
+import logging
+import time
+
+_LOG = logging.getLogger(__name__)
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -29,6 +33,7 @@ class BackgroundNHLFeed:
         self.day_provider = day_provider or self._local_day
         self._stop = threading.Event()
         self._thread = None
+        self._poll_started = None
 
     def _local_day(self):
         return datetime.now(ZoneInfo(self.timezone_name)).date()
@@ -45,11 +50,18 @@ class BackgroundNHLFeed:
 
     def _run(self):
         while not self._stop.is_set():
-            self.refresh_once()
+            self._poll_started = time.monotonic()
+            try:
+                self.refresh_once()
+            except Exception:
+                # A callback or day-provider error must not permanently kill polling.
+                _LOG.exception("Background sports refresh failed")
+            finally:
+                self._poll_started = None
             self._stop.wait(self.feed.refresh_seconds)
 
     def start(self):
-        if self._thread is None:
+        if self._thread is None or not self._thread.is_alive():
             self._stop.clear()
             self._thread = threading.Thread(target=self._run, daemon=True)
             self._thread.start()

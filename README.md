@@ -6,7 +6,7 @@ Universal LED Scoreboard is a Raspberry Pi application for a **64×32 RGB LED ma
 
 - **Sports:** MLB, NHL, NBA, WNBA, NFL, MLS, NWSL and English football (Premier League, Championship, League One and League Two).
 - **Games:** Scheduled, live and final score screens, league-appropriate clocks and game details, favorites and multi-sport rotation.
-- **Priority:** Eligible live games take precedence over final/scheduled games and supplemental content. Final and scheduled games return when no eligible live games remain; standings display in idle slots when no eligible games remain.
+- **Priority:** Eligible live games take precedence over final/scheduled games and supplemental content. Final and scheduled games return when no eligible live games remain; standings share idle slots with scheduled and final scores.
 - **Standings and alerts:** Configurable standings for MLB, NHL, NBA, WNBA, NFL, MLS, NWSL and English football, plus optional scoring notifications. Availability and detail depend on the upstream providers.
 - **Extras:** Configurable news sources, time and weather, team colors, brightness and matrix settings.
 - **Administration:** Browser dashboard, board preview, Wi-Fi management, service controls and preflight-tested software updates.
@@ -61,13 +61,13 @@ Open `http://<pi-host>:8080/` on your local network, then sign in with the admin
 
 ## Configure and operate
 
-1. In **Sports & Rotation**, enable leagues, choose favorites and game-selection mode, and set rotation intervals. For English football, choose divisions and clubs.
+1. In **Sports & Rotation**, enable leagues, choose favorites and game-selection mode, and set rotation intervals. Under **Rotation**, set the maximum idle content wait (300 seconds by default). For English football, choose divisions and clubs.
 2. Under **Display Settings**, adjust colors, matrix settings, time, timezone and weather. OpenWeatherMap requires your own API key; Open-Meteo is also available.
 3. Under **Content & News**, enable individual sports headlines, including separate Premier League and EFL feeds, and add optional RSS/Atom feeds. Enable league-specific standings on the relevant league settings pages; global standings timing is under Content & News.
 4. Use **Open Board View** to inspect the 64×32 display in a browser.
 5. Under **System → Software Updates**, check for updates and install a compatible branch or release. Candidate tests run before deployment; installed settings under `/etc/uls` and state under `/var/lib/uls` are preserved.
 
-Live-game priority suppresses supplemental pages while eligible games are underway. When no eligible games remain, standings and optional news can rotate in idle slots. Scoring alerts can briefly interrupt live games when enabled; soccer goal cards show the updated score and credited scorer when available. Live-event details depend on provider delivery and have not been verified for every sport.
+Live games take priority over idle content. Scoring alerts can interrupt any screen. During idle time, the board schedules upcoming and final scores, standings, clock, weather, countdown, individual news sources, and eligible plugins using their configured durations. The dashboard reports current selection, overdue sources, and capacity warnings. See the [fair rotation configuration and troubleshooting guide](docs/FAIR-ROTATION.md).
 
 ### Service commands
 
@@ -112,7 +112,8 @@ Universal LED Scoreboard draws inspiration and foundational design ideas from th
 
 See [LICENSE](LICENSE) for this repository's license. Reused code, artwork, logos and data feeds may have additional licensing or attribution requirements.
 
-## Releases and history
+Enable the optional 3-day forecast under **Display → Time & Weather**. It shows the next three local days together and uses one 15-second idle slot.
 
-Version-specific features, acceptance results, test counts, release status and historical notes belong in the [Changelog](CHANGELOG.md), not this README.
+## Changelog
 
+See the [Changelog](CHANGELOG.md) for release notes.

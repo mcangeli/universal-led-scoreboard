@@ -17,7 +17,7 @@ class NHLGoalIntegrationTests(unittest.TestCase):
         source=Path(configurator.__file__).read_text(encoding='utf-8')
         self.assertIn('nhl_feed.on_games = lambda games:',source)
         self.assertIn('nhl_renderer.score_observer.observe(games, favorite_teams=nhl_renderer.favorite_teams)',source)
-        self.assertIn("observe_finals('nhl', games)",source)
+        self.assertIn("MultiSportRenderer(renderer, nhl_renderer,", source)
 
 
 if __name__=='__main__':

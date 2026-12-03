@@ -1,6 +1,8 @@
 """Regression checks for compact standings column labels and league routing."""
 import inspect
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from universal_led import standings_rotation, standings_screen
 from universal_led.standings import Standing
@@ -8,8 +10,12 @@ from universal_led.standings import Standing
 
 class StandingsLayoutTests(unittest.TestCase):
     def test_nfl_rotation_passes_division_name(self):
-        source = inspect.getsource(standings_rotation.StandingsRotation.frame_for_slot)
-        self.assertIn("('NHL', 'NBA', 'NFL', 'MLS')", source)
+        row = Standing("NFL", "AFC East", "BUF", 2, 2, 0, rank=1)
+        rotation = standings_rotation.StandingsRotation(
+            {"NFL": SimpleNamespace(rows=lambda: (row,))}, enabled=True)
+        with patch.object(standings_rotation, "render_standings") as render:
+            rotation.frame_for_slot(0)
+        render.assert_called_once_with("AFC East", (row,), offset=0)
 
     def test_mls_conference_headings_are_present(self):
         source = inspect.getsource(standings_screen.render_standings)

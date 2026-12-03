@@ -31,11 +31,18 @@ class ConfiguredNFLRenderer:
         self.rotation_seconds = rotation_seconds
         self.started = self.clock()
 
-    def _eligible_games(self):
-        snapshots = self.feed.games()
-        selected = select_games(snapshots, self.favorite_teams, self.mode)
+    def _eligible_games(self, *, pool=None, games=None):
+        if games is None:
+            games = self.feed.games()
+        if pool is not None:
+            games = [game for game in games if (game.status == 'live') == pool]
+        selected = select_games(games, self.favorite_teams, self.mode)
         return filter_interrupted_games(selected, has_live_games=self.external_live_games,
                                         policy=self.interruption_policy)
+
+    def rotation_games(self):
+        games = tuple(self.feed.games())
+        return self._eligible_games(pool=True, games=games) + self._eligible_games(pool=False, games=games)
 
     def has_games(self):
         return bool(self._eligible_games())
@@ -55,5 +62,8 @@ class ConfiguredNFLRenderer:
         return games[int(max(0, self.clock() - self.started) // self.rotation_seconds) % len(games)]
 
     def frame(self):
-        return NFLScreen(self.game(), timezone_name=self.timezone_name,
+        return self.frame_for_game(self.game())
+
+    def frame_for_game(self, game):
+        return NFLScreen(game, timezone_name=self.timezone_name,
                          time_format=self.time_format).render()

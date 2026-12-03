@@ -55,12 +55,16 @@ def recover(token, *, state_dir=STATE_DIR, sleep=time.sleep, run=subprocess.run)
     try:
         with secure_open_state(path) as handle:
             data=json.load(handle)
-            original_identity=(os.fstat(handle.fileno()).st_dev,
-                               os.fstat(handle.fileno()).st_ino)
+            original_stat=os.fstat(handle.fileno())
+            # Keep the original inode open during the wait so unlinking the
+            # file cannot let a replacement reuse its identity.
+            return _recover_open_state(path, token, data, original_stat, sleep, run)
     except FileNotFoundError:
         # Confirmation may remove the state before this worker starts.
-        # A missing state is a cancelled recovery, not a worker failure.
         return False
+
+
+def _recover_open_state(path, token, data, original_stat, sleep, run):
     if data.get('token')!=token or not isinstance(data.get('previous_connection'),str) or not isinstance(data.get('interface'),str):
         raise ValueError('Invalid recovery state')
     if not data['previous_connection'] or not data['interface'].startswith('wl'):
@@ -76,7 +80,7 @@ def recover(token, *, state_dir=STATE_DIR, sleep=time.sleep, run=subprocess.run)
                 if not _same_open_state(path,handle):
                     return False
                 current_stat=os.fstat(handle.fileno())
-                if (current_stat.st_dev,current_stat.st_ino)!=original_identity:
+                if (current_stat.st_dev,current_stat.st_ino)!= (original_stat.st_dev, original_stat.st_ino):
                     return False
                 current=json.load(handle)
                 if current.get('phase') is not None:
