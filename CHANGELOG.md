@@ -9,6 +9,7 @@
 
 ### Fixed
 
+- Reuse standings pages until cached rows change and synchronize eligibility once per frame for each rotation.
 - Live games rotate by fixture across and within enabled sports. Scoring alerts and live games pause idle content, and final scores observed at completion retain a full idle slot opportunity.
 - The public board preview reads the same successfully published frame as the matrix. Repeated requests and feed refreshes preserve active slot timing, headline position, and display accounting.
 - Isolated provider and plugin failures leave healthy sources in rotation. News caches are bounded per source so a large feed cannot consume another source's space.

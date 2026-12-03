@@ -16,6 +16,7 @@ class StandingsRotation:
         self.clock = clock
         self.started = clock()
         self._page_identity = None
+        self._page_cache = {}
         self.selected_leagues = None if selected_leagues is None else frozenset(selected_leagues)
         self.configure(enabled=enabled, page_seconds=page_seconds)
 
@@ -54,11 +55,21 @@ class StandingsRotation:
     def _competition_pages(self, league, cache):
         # The policy is a cached, local-only decision.
         if self.season_policy is not None and not self.season_policy(league):
-            return
+            return ()
         if self.selected_leagues is not None and league not in self.selected_leagues:
-            return
+            return ()
+        rows = tuple(cache.rows())
+        cached = self._page_cache.get(league)
+        if cached is not None and rows == cached[0]:
+            return cached[1]
+        pages = tuple(self._build_pages(league, rows))
+        self._page_cache[league] = rows, pages
+        return pages
+
+    @staticmethod
+    def _build_pages(league, rows):
         groups = {}
-        for row in cache.rows():
+        for row in rows:
             groups.setdefault(row.group, []).append(row)
         for group_rows in groups.values():
             if any(row.rank is None for row in group_rows):

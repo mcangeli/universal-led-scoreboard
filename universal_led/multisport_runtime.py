@@ -441,13 +441,11 @@ class MultiSportRenderer:
         return frame
 
     def _draw_rotation(self, rotation, content, now, publish, *, preferred=None):
-        slots = [Slot(key, entry.seconds) for key, entry in content.items()]
         is_idle = rotation is self._fair
         unavailable = {key for key in content if now < self._retry_at.get(key, 0)}
-        rotation.resume(now)
         deferred = {key for key, entry in content.items() if entry.cadence and
                     self._regular_pages - self._cadence_pages.get(key, 0) < entry.cadence}
-        while (key := rotation.select(slots, now, preferred=preferred, deferred=deferred,
+        while (key := rotation.select_current(now, preferred=preferred, deferred=deferred,
                                       unavailable=unavailable)) is not None:
             entry = content[key]
             if is_idle and self._headline_slot != rotation.turn:
@@ -477,10 +475,8 @@ class MultiSportRenderer:
         return None
 
     def _finish_idle_slot(self, now):
-        key = self._fair.active
-        confirmed = self._fair.confirmed
-        self._fair.finish_due(now)
-        if key is not None and confirmed and self._fair.active is None:
+        key = self._fair.finish_due(now)
+        if key is not None:
             if self._active_idle_entry.cadence == 0:
                 self._regular_pages += 1
             self._pending_finals.pop(key, None)

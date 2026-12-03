@@ -26,38 +26,47 @@ class FairRotation:
         self.eligible_since = {}
         self.active = None
         self.started = None
-        self.completed = {}
+        self._slots = {}
         self._confirmed = False
         self._duration = None
         self._paused_at = None
         self.turn = 0
 
     def sync(self, slots, now):
-        keys = {slot.key for slot in slots if slot.seconds > 0}
+        self._slots = {slot.key: slot for slot in slots if slot.seconds > 0}
+        keys = self._slots.keys()
         for key in self.eligible_since.keys() - keys:
             self.eligible_since.pop(key)
             self.last_shown.pop(key, None)
             self.last_displayed_at.pop(key, None)
-            self.completed.pop(key, None)
         for key in keys:
             self.eligible_since.setdefault(key, now)
 
     def finish_due(self, now):
-        if self.active is not None and self.elapsed(now) >= self._duration:
-            if self._confirmed:
-                self.completed[self.active] = self.completed.get(self.active, 0) + 1
-            self.interrupt()
+        if self.active is None or self.elapsed(now) < self._duration:
+            return None
+        completed = self.active if self._confirmed else None
+        self.interrupt()
+        return completed
 
     def select(self, slots, now, *, preferred=None, deferred=(), unavailable=()):
-        slots = {slot.key: slot for slot in slots if slot.seconds > 0}
-        self.sync(slots.values(), now)
-        slots = {key: slot for key, slot in slots.items() if key not in unavailable}
-        if self.active not in slots:
+        self.sync(slots, now)
+        return self.select_current(now, preferred=preferred, deferred=deferred,
+                                   unavailable=unavailable)
+
+    def select_current(self, now, *, preferred=None, deferred=(), unavailable=()):
+        """Select from the eligibility snapshot collected for this frame."""
+        slots = self._slots
+        if self.active not in slots or self.active in unavailable:
             self.interrupt()
         self.resume(now)
         self.finish_due(now)
-        if self.active is not None or not slots:
+        if self.active is not None:
             return self.active
+        if unavailable:
+            slots = {key: slot for key, slot in slots.items() if key not in unavailable}
+        if not slots:
+            return None
 
         def deadline(key):
             return self.last_shown.get(key, self.eligible_since[key]) + self.maximum_wait

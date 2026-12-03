@@ -31,7 +31,7 @@ from universal_led.scoring_alert_eligibility import scoring_event_eligible
 from universal_led.scoring_alerts import ScoreEvent, ScoringAlerts
 from universal_led.season_countdown_settings import DEFAULT
 from universal_led.sport_settings import DEFAULT_SETTINGS, load_settings, save_settings
-from universal_led.standings import Standing
+from universal_led.standings import Standing, order_standings
 from universal_led.standings_rotation import StandingsRotation
 from universal_led.ticker import TickerItem
 from universal_led.time_weather_settings import DEFAULT_TIME_WEATHER, save_time_weather
@@ -413,3 +413,18 @@ class UnifiedMultisportTests(unittest.TestCase):
         self.assertEqual(self.render(1), 'game:mlb:mlb:1')
         self.assertEqual(self.board.game().status, 'final')
         self.assertEqual(self.board.rotation_diagnostics()['live_sources'], [])
+
+    def test_standings_reuse_pages_until_cached_rows_change(self):
+        self.standings.configure(enabled=True, page_seconds=8, selected_leagues=['EPL'])
+        cache = self.standings.caches['EPL']
+        with patch('universal_led.standings_rotation.order_standings',
+                   wraps=order_standings) as order:
+            self.assertEqual(self.render(0), 'standings:EPL:EPL')
+            self.render(1)
+            self.render(2)
+            self.assertEqual(order.call_count, 1)
+            cache.entries[0] = replace(cache.entries[0], rank=7)
+            self.render(3)
+            self.assertEqual(order.call_count, 2)
+            pages = self.standings.rotation_pages()[('EPL', 'EPL')]
+            self.assertEqual(pages[0][1][-1].team_id, 'T1')
