@@ -112,7 +112,6 @@ Universal LED Scoreboard draws inspiration and foundational design ideas from th
 
 See [LICENSE](LICENSE) for this repository's license. Reused code, artwork, logos and data feeds may have additional licensing or attribution requirements.
 
-## Releases and history
+## Changelog
 
-Version-specific features, acceptance results, test counts, release status and historical notes belong in the [Changelog](CHANGELOG.md), not this README.
-
+See the [Changelog](CHANGELOG.md) for release notes.
