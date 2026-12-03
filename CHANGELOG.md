@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.9.4 (development)
+## v0.9.4 (release candidate)
 
 ### Added
 
@@ -14,6 +14,12 @@
 - The public board preview reads the same successfully published frame as the matrix. Repeated requests and feed refreshes preserve active slot timing, headline position, and display accounting.
 - Isolated provider and plugin failures leave healthy sources in rotation. News caches are bounded per source so a large feed cannot consume another source's space.
 - Wi-Fi rollback retains the original state file identity across its delay, including when the filesystem quickly reuses released inodes.
+
+### Validation
+
+- Release candidate `47fc6d5`: the operator reported 1,888 tests passed, 0 failed, and 15 skipped.
+- On a Raspberry Pi 3, the operator confirmed that the physical panel resumed idle rotation after the live games ended and that AP News appeared alongside other news sources. A read-only browser preview check showed an NBA news headline during idle rotation.
+- Package metadata still reports `0.9.3` at `47fc6d5`. Update and verify it before tagging `v0.9.4`.
 
 ## v0.9.3 (2026-11-21, release candidate)
 
