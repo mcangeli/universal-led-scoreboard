@@ -23,6 +23,9 @@ class BackgroundNews:
         self._thread = None
         self._custom_feed = None
         self._custom_sources = None
+        self._last_success = None
+        self._last_attempt = None
+        self._error = None
 
     def start(self, settings_getter):
         if self._running and self._thread is not None and self._thread.is_alive():
@@ -32,6 +35,8 @@ class BackgroundNews:
             while self._running:
                 if self.clock() >= self._next:
                     self._next = self.clock() + 60
+                    with self._lock:
+                        self._last_attempt = time.time()
                     try:
                         settings = settings_getter()
                         configured = load_news_settings(self.directory)
@@ -44,7 +49,11 @@ class BackgroundNews:
                         items = normalize_items(self.automatic.items(settings) + custom, max_items=200)
                         with self._lock:
                             self._items = items
-                    except Exception:
+                            self._last_success = time.time()
+                            self._error = None
+                    except Exception as exc:
+                        with self._lock:
+                            self._error = str(exc)
                         # Preserve cached headlines; do not let one bad source kill polling.
                         _LOG.exception('Background news refresh failed')
                 time.sleep(1)
@@ -61,7 +70,10 @@ class BackgroundNews:
             for item in self._items:
                 counts[item.source] = counts.get(item.source, 0) + 1
             errors = dict(self._custom_feed.errors) if self._custom_feed else {}
-            return {'counts': counts, 'custom_errors': errors}
+            return {'counts': counts, 'custom_errors': errors,
+                    'running': bool(self._thread and self._thread.is_alive()),
+                    'last_attempt': self._last_attempt,
+                    'last_success': self._last_success, 'error': self._error}
 
     def stop(self):
         self._running = False
