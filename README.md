@@ -114,6 +114,8 @@ See [LICENSE](LICENSE) for this repository's license. Reused code, artwork, logo
 
 Enable the optional 3-day forecast under **Display → Time & Weather**. It shows the next three local days together and uses one 15-second idle slot.
 
+A small red pixel in the bottom-right corner of the matrix and browser preview means a newer commit is available on the installed update branch. ULS checks at startup and about every six hours. Use **System → Software Updates** to review and install it.
+
 ## Changelog
 
 See the [Changelog](CHANGELOG.md) for release notes.

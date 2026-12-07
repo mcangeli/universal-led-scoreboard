@@ -136,6 +136,7 @@ class FairRotation:
             'capacity_exceeded': budget > self.maximum_wait,
             'active': self.active,
             'eligible_sources': list(slots),
+            'slot_seconds': slots,
             'last_displayed_at': {key: self.last_displayed_at[key] for key in slots
                                   if key in self.last_displayed_at},
             'never_displayed': [key for key in slots if key not in self.last_displayed_at],

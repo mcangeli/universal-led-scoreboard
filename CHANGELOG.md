@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.5 (unreleased)
+
+- Optional horizontal headline scrolling with a fixed source label and slot timing that allows each headline to finish.
+- Rotation diagnostics show slot durations, cycle length, and separate wait and error states.
+- Dashboard shows web preview and physical matrix service status separately.
+- A bottom-right red pixel on the matrix and browser preview signals an available update on the installed branch. Installation remains manual.
+
+The Pi updater preflight on `c61094d` ran 1,909 tests with 15 skips and no failures, then installed the build with settings and state preserved. The operator confirmed horizontal headline readability on the preceding candidate and verified that the update indicator appears when a newer commit is available and clears after installing it.
+
 ## v0.9.4 (2026-12-03)
 
 ### Added

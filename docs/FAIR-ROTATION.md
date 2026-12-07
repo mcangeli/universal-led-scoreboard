@@ -4,7 +4,7 @@ Open **Sports & Rotation → Rotation**, set **Maximum content wait (seconds)**,
 
 Each eligible game, standings competition or division, clock, weather, countdown, sports news source, custom RSS feed, and enabled plugin has its own idle slot. Idle slots normally start with the longest-waiting content. Favorite sport and appearance spacing preferences can influence the order when the remaining slots fit within the wait target. Per-sport game durations, standings durations, news headline duration and scrolling speed, and plugin display durations apply to their respective slots. Clock, weather, and countdown use the global interval inherited from the MLB rotation seconds setting. Standings sections share their competition or division's slot.
 
-Team selection modes govern game eligibility. Standings season and league settings, countdown date and window, enabled feeds, and the availability of cached data determine which supplemental pages can appear. News advances one headline per successful source slot. Each news source has its own cache allowance and position.
+Team selection modes govern game eligibility. Standings season and league settings, countdown date and window, enabled feeds, and the availability of cached data determine which supplemental pages can appear. News advances one headline per successful source slot. Under **Content & News**, choose **Horizontal ticker** for a fixed source label and a single moving headline. Short headlines stay still. The configured headline duration is a minimum in ticker mode so long headlines can finish one pass. Each news source has its own cache allowance and position.
 
 ## Interruptions and capacity
 

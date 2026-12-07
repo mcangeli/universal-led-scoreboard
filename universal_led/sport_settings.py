@@ -21,7 +21,7 @@ DEFAULT_SETTINGS={
     'nwsl':{'favorite_teams':[],'mode':'fallback','refresh_seconds':60,'rotation_seconds':12,'provider':'league_first'},
     'english':{'favorite_teams':[],'mode':'fallback','refresh_seconds':60,'rotation_seconds':12,
                'enabled_leagues':['EPL','CHAMPIONSHIP','LEAGUE_ONE','LEAGUE_TWO']},
-    'news':{'rotation_interval':5,'headline_seconds':12,'scroll_chars_per_second':3},
+    'news':{'rotation_interval':5,'headline_seconds':12,'scroll_chars_per_second':3,'headline_mode':'paged'},
     'scoring_alerts':{'enabled':False,'scope':'favorites','seconds':8},
     'standings':{'enabled':False,'page_seconds':12,'refresh_seconds':900},
     'game_interruptions':{'delayed':'when_no_live','postponed':'when_no_live',
@@ -113,6 +113,8 @@ def validate_settings(value):
     ScoringAlerts(**alert_options)
     if set(value['news'])!=set(DEFAULT_SETTINGS['news']):
         raise ValueError('Invalid news rotation settings')
+    if value['news']['headline_mode'] not in ('paged', 'horizontal'):
+        raise ValueError('Invalid headline display mode')
     for key,minimum,maximum in (('rotation_interval',1,20),('headline_seconds',3,120),('scroll_chars_per_second',1,15)):
         number=value['news'][key]
         if type(number) is not int or not minimum<=number<=maximum:
