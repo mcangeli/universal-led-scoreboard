@@ -124,6 +124,26 @@ class UnifiedMultisportTests(unittest.TestCase):
         self.assertNotEqual(self.board.published_frame().ppm(),
                             NewsHeadlineScreen(title, 'AP', horizontal=True).render().ppm())
 
+    def test_horizontal_headline_recycles_until_slot_ends_then_advances(self):
+        first = TickerItem('AP', 'THE BRAVES WIN ANOTHER GAME', source_id='rss:ap')
+        second = replace(first, text='NEXT HEADLINE WITH MORE WORDS')
+        self.news.entries = [first, second]
+        self.options['news'].update(headline_mode='horizontal', headline_seconds=20,
+                                    scroll_chars_per_second=3)
+        self.assertEqual(self.render(0), 'rss:ap')
+        start = self.board.published_frame().ppm()
+        self.assertEqual(self.render(5), 'rss:ap')
+        tail = self.board.published_frame().ppm()
+        self.assertEqual(self.render(6), 'rss:ap')
+        self.assertNotEqual(self.board.published_frame().ppm(), tail)
+        self.assertEqual(self.render(10), 'rss:ap')
+        self.assertTrue(self.board.published_frame().ppm() == start)
+        self.assertEqual(self.render(11), 'rss:ap')
+        self.assertTrue(self.board.published_frame().ppm() != start)
+        self.assertEqual(self.render(20), 'rss:ap')
+        self.assertEqual(self.board.published_frame().ppm(),
+                         NewsHeadlineScreen(second.text, 'AP', horizontal=True).render().ppm())
+
     def test_every_source_uses_the_production_path_even_over_capacity(self):
         self.mlb_games.entries = [baseball(1), baseball(2, 'final')]
         self.nhl_games.entries = [hockey(3)]

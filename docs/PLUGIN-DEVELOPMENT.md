@@ -73,7 +73,7 @@ The entry-point class must be constructible without arguments. ULS calls `config
 
 ## Runtime contract and limitations
 
-ULS launches a **new Python subprocess per requested frame**. The worker serializes the framebuffer into exactly **6144 RGB bytes** on stdout. Never print diagnostics to stdout. The default render timeout is **1.5 seconds**. No instance/module state survives across frames. There is **no supported persistent background-worker or data/cache API in 0.9.0**, and plugin dependencies are not automatically installed. Network-heavy screens should not fetch data on every render. Plugin screens are suppressed while eligible live games take priority.
+ULS launches a **new Python subprocess per requested frame**. The worker serializes the framebuffer into exactly **6144 RGB bytes** on stdout. Never print diagnostics to stdout. The default render timeout is **1.5 seconds**. No instance/module state survives across frames. Plugin dependencies are not automatically installed. Network-heavy screens should not fetch data on every render. Starting with v0.9.6, plugins may opt into isolated background refresh and scheduled display overrides (see below). Ordinary plugin screens are suppressed while eligible live games take priority.
 
 Subprocess execution is **not a security sandbox**. Only install plugins from sources you trust. GitHub installs use reviewed commit hashes, and the installer validates package contents, but arbitrary Python can still be dangerous.
 
@@ -125,3 +125,28 @@ Expected size: **6144 bytes**. Use the same Python environment as ULS. Add unit 
 The bundled Hello World uses a static two-line display and does not include a settings schema. The settings example above illustrates a **new external plugin**, not the exact bundled source. See [the actual bundled code](../plugins/hello-world/hello_world.py).
 
 See [installation guide](INSTALLATION.md), [0.9.0 release checklist](V090-RELEASE-CHECKLIST.md), and [external plugin examples](https://github.com/mcangeli/uls-plugins).
+
+## Opt-in scheduled overrides and cached providers (v0.9.6+)
+
+Screen plugins can declare these optional settings in their schema. The host reads
+them as data; it never imports the plugin into the configurator.
+
+- `active_month` (integer 1–12), `active_start_day`, `active_end_day` (integers
+  1–31, inclusive, same month), `seasonal_enabled` (boolean): when enabled, the
+  plugin is eligible only in the configured window.
+- `override_enabled` (boolean) and `override_day` (integer 1–31): an explicit
+  exclusive override on that date, within the active window, in the board's
+  configured timezone. On that day the enabled plugin preempts live sports,
+  scoring alerts, and idle content. Multiple eligible overrides rotate fairly.
+  Disabling the plugin, ending the date, or failure to render returns to
+  normal scheduling. A simulation provider can be previewed outside the window
+  but does not take over outside its configured override day.
+- `background_refresh_seconds` (integer 30–86400): opts into an independent
+  bounded subprocess refresh. Implement `refresh()` on the screen class.
+  It must store a validated snapshot atomically and retain last-good data on
+  errors. Implement optional `configure_runtime(context)` to receive the
+  host timezone and the plugin-specific cache_path outside the code package.
+  `render()` must only read the cache, never perform a network request.
+
+The scheduler uses these optional fields only when present; existing plugins
+remain unchanged. These features require ULS Core v0.9.6 or newer.

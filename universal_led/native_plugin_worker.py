@@ -9,7 +9,7 @@ from .plugin_manifest import load_plugin_manifest
 
 
 def main():
-    if len(sys.argv) not in (3, 4):
+    if len(sys.argv) not in (3, 4, 5, 6):
         raise ValueError("expected plugin root and id")
     root, plugin_id = Path(sys.argv[1]), sys.argv[2]
     package = root / plugin_id
@@ -28,13 +28,24 @@ def main():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     instance = getattr(module, class_name)()
-    if len(sys.argv) == 4:
+    if len(sys.argv) >= 4:
         settings = json.loads(sys.argv[3])
         if not isinstance(settings, dict):
             raise ValueError('invalid plugin settings')
         configure = getattr(instance, 'configure', None)
         if callable(configure):
             configure(settings)
+    if len(sys.argv) >= 5:
+        configure_runtime = getattr(instance, 'configure_runtime', None)
+        if callable(configure_runtime):
+            configure_runtime(json.loads(sys.argv[4]))
+    if len(sys.argv) == 6:
+        if sys.argv[5] != '--refresh':
+            raise ValueError('unknown plugin worker operation')
+        refresh = getattr(instance, 'refresh', None)
+        if callable(refresh):
+            refresh()
+        return
     frame = instance.render()
     if not isinstance(frame, Framebuffer) or (frame.width, frame.height) != (64, 32):
         raise ValueError("plugin must return a 64x32 Framebuffer")

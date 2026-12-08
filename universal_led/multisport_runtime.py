@@ -55,6 +55,7 @@ class MultiSportRenderer:
                                else render_scoring_alert if scoring_alerts is not None
                                else None)
         self.clock = clock
+        self.wall_clock = wall_clock
         self.news = news
         self.bullpen_slots = ()  # Explicitly registered global supplemental screens
         self._bullpen_failures = {}  # Consecutive errors per registered slot
@@ -73,6 +74,7 @@ class MultiSportRenderer:
         self._fair = (FairRotation(maximum_wait, wall_clock=wall_clock)
                       if maximum_wait is not None else None)
         self._live_rotation = FairRotation(wall_clock=wall_clock)
+        self._override_rotation = FairRotation(wall_clock=wall_clock)
         self._idle_slots = ()
         self._current_content = None
         self._current_entry = None
@@ -358,6 +360,8 @@ class MultiSportRenderer:
         for index, plugin in enumerate(self.bullpen_slots):
             if now < self._bullpen_retry_at.get(index, 0):
                 continue
+            if not self._plugin_schedule_policy(plugin)[0]:
+                continue
             key = self._plugin_key(index, plugin)
             idle[key] = Content(
                 max(1, min(3600, getattr(plugin, 'display_seconds', self._interval))),
@@ -439,6 +443,35 @@ class MultiSportRenderer:
     @staticmethod
     def _plugin_key(index, plugin):
         return 'plugin:' + str(getattr(plugin, 'plugin_id', index))
+
+    def _plugin_schedule_policy(self, plugin):
+        policy = getattr(plugin, 'scheduling', None)
+        return policy(self.wall_clock()) if callable(policy) else (True, False)
+
+    def _scheduled_override(self, now):
+        candidates = {}
+        for index, plugin in enumerate(self.bullpen_slots):
+            if now < self._bullpen_retry_at.get(index, 0):
+                continue
+            eligible, override = self._plugin_schedule_policy(plugin)
+            if eligible and override:
+                candidates[self._plugin_key(index, plugin)] = (index, plugin)
+        rotation = self._override_rotation
+        rotation.sync((Slot(key, plugin.display_seconds)
+                       for key, (_, plugin) in candidates.items()), now)
+        unavailable = set()
+        while (key := rotation.select_current(now, unavailable=unavailable)) is not None:
+            index, plugin = candidates[key]
+            try:
+                frame = self._draw_plugin(index, plugin)
+            except Exception:
+                frame = None
+            if frame is not None:
+                rotation.rendered(self.clock())
+                return key, frame
+            unavailable.add(key)
+            rotation.interrupt()
+        return None
 
     def _draw_plugin(self, index, plugin):
         try:
@@ -529,6 +562,11 @@ class MultiSportRenderer:
         self._cadence_pages = {key: page for key, page in self._cadence_pages.items()
                                if key in idle}
         self._live_rotation.sync((Slot(key, entry.seconds) for key, entry in live.items()), now)
+        override = self._scheduled_override(now)
+        if override is not None:
+            self._fair.pause(now)
+            self._live_rotation.pause(now)
+            return self._publish(override[1], publish, override[0], priority='plugin_override')
         if self.scoring_alerts is not None and self.alert_renderer is not None:
             event = self.scoring_alerts.next_alert(now, defer_start=True)
             if event is not None:
@@ -578,6 +616,7 @@ class MultiSportRenderer:
                 pending_finals=list(self._pending_finals),
                 live_sources=list(self._live_rotation.eligible_since),
                 live_last_displayed_at=dict(self._live_rotation.last_displayed_at),
+                override_last_displayed_at=dict(self._override_rotation.last_displayed_at),
                 provider_errors=dict(self._provider_errors),
                 retrying_sources=list(self._retry_at),
             )
@@ -592,6 +631,9 @@ class MultiSportRenderer:
 
     def _legacy_frame(self):
         self._sync_soccer_timezone()
+        override = self._scheduled_override(self.clock())
+        if override is not None:
+            return override[1]
         # Optional scoring interruptions precede game/news rotation. A missing
         # adapter or disabled alerts leave the existing behavior unchanged.
         if self.scoring_alerts is not None and self.alert_renderer is not None:
@@ -746,7 +788,7 @@ class MultiSportRenderer:
                     plugin_index = slot_ids[index]
                     break
                 elapsed -= duration
-            if plugin_index >= 0:
+            if plugin_index >= 0 and self._plugin_schedule_policy(plugin_slots[plugin_index])[0]:
                 plugin = plugin_slots[plugin_index]
                 with self._lock:
                     failures = self._bullpen_failures.get(plugin_index, 0)

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.6 (2026-12-07)
+
+- Opt-in calendar windows and exclusive display override days for native screen plugins, using the board timezone. Concurrent overrides rotate fairly; ordinary priorities resume outside the window or if an override fails.
+- Optional isolated background refresh for plugins with cached data; the frame publisher never fetches provider data.
+
+- Horizontal news tickers continue scrolling and repeat with a small gap if the headline finishes before the slot ends, rather than freezing on the final words.
+
+The scheduled override was verified on the physical Raspberry Pi 3 by the operator. The v0.9.6 regression suite ran 1,919 tests with 15 skips and no failures.
+
 ## v0.9.5 (unreleased)
 
 - Optional horizontal headline scrolling with a fixed source label and slot timing that allows each headline to finish.
