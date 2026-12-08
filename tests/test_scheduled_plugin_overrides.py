@@ -54,6 +54,15 @@ class OverrideIntegrationTests(unittest.TestCase):
         self.assertTrue(self.f.render(1).startswith('game:'))
         self.assertEqual(self.f.board.rotation_diagnostics()['priority'], 'live')
 
+    def test_override_preempts_scoring_alert(self):
+        self.f.alerts.observe('mlb', 'MLB', '1', ())
+        event = fixtures.ScoreEvent('mlb', 'MLB', '1', 'run', 'ATL', 'RUN')
+        self.f.alerts.observe('mlb', 'MLB', '1', (event,), favorite_teams=('ATL',))
+        self.assertEqual(self.f.render(0), 'alert:mlb')
+        self.f.board.set_bullpen_slots([self.slot()])
+        self.assertEqual(self.f.render(1), 'plugin:santa')
+        self.assertEqual(self.f.board.rotation_diagnostics()['priority'], 'plugin_override')
+
     def test_failure_and_disable_restore_live(self):
         santa = self.slot()
         santa.frame.side_effect = RuntimeError('bad plugin')

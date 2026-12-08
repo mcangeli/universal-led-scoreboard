@@ -73,7 +73,7 @@ The entry-point class must be constructible without arguments. ULS calls `config
 
 ## Runtime contract and limitations
 
-ULS launches a **new Python subprocess per requested frame**. The worker serializes the framebuffer into exactly **6144 RGB bytes** on stdout. Never print diagnostics to stdout. The default render timeout is **1.5 seconds**. No instance/module state survives across frames. There is **no supported persistent background-worker or data/cache API in 0.9.0**, and plugin dependencies are not automatically installed. Network-heavy screens should not fetch data on every render. Plugin screens are suppressed while eligible live games take priority.
+ULS launches a **new Python subprocess per requested frame**. The worker serializes the framebuffer into exactly **6144 RGB bytes** on stdout. Never print diagnostics to stdout. The default render timeout is **1.5 seconds**. No instance/module state survives across frames. Plugin dependencies are not automatically installed. Network-heavy screens should not fetch data on every render. Starting with v0.9.6, plugins may opt into isolated background refresh and scheduled display overrides (see below). Ordinary plugin screens are suppressed while eligible live games take priority.
 
 Subprocess execution is **not a security sandbox**. Only install plugins from sources you trust. GitHub installs use reviewed commit hashes, and the installer validates package contents, but arbitrary Python can still be dangerous.
 
@@ -126,7 +126,7 @@ The bundled Hello World uses a static two-line display and does not include a se
 
 See [installation guide](INSTALLATION.md), [0.9.0 release checklist](V090-RELEASE-CHECKLIST.md), and [external plugin examples](https://github.com/mcangeli/uls-plugins).
 
-## Opt-in scheduled overrides and cached providers (new host support)
+## Opt-in scheduled overrides and cached providers (v0.9.6+)
 
 Screen plugins can declare these optional settings in their schema. The host reads
 them as data; it never imports the plugin into the configurator.
@@ -149,5 +149,4 @@ them as data; it never imports the plugin into the configurator.
   `render()` must only read the cache, never perform a network request.
 
 The scheduler uses these optional fields only when present; existing plugins
-remain unchanged. These features require the scheduled-override host build.
-No release merge, tag, or physical installation is implied by this branch.
+remain unchanged. These features require ULS Core v0.9.6 or newer.
