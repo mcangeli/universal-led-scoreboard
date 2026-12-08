@@ -91,6 +91,22 @@ class OverrideIntegrationTests(unittest.TestCase):
         self.assertIn('plugin:santa', self.f.board.rotation_diagnostics()['eligible_sources'])
         self.assertGreaterEqual(sources.count('plugin:santa'), santa.display_seconds)
 
+    def test_default_wait_with_favorite_sport_serves_all_plugins_promptly(self):
+        self.f.mlb_games.entries = [fixtures.baseball(1), fixtures.baseball(2), fixtures.baseball(3)]
+        self.f.nhl_games.entries = [fixtures.hockey(4)]
+        self.f.news.entries = [fixtures.TickerItem('AP', 'Headline', source_id='rss:ap')]
+        self.f.wall = stamp(7)
+        self.f.board.configure_rotation(('mlb', 'nhl'), preferred='mlb', maximum_wait=300)
+        slots = [self.slot(name) for name in ('santa', 'fish', 'calendar')]
+        for slot in slots:
+            slot.appearance_every_pages = 3
+        self.f.board.set_bullpen_slots(slots)
+        seen = [self.f.render(t) for t in range(60)]
+        self.assertTrue({'plugin:santa', 'plugin:fish', 'plugin:calendar'} <= set(seen))
+        self.assertIn('game:nhl:nhl:4', seen)
+        self.assertIn('rss:ap', seen)
+        self.assertEqual(self.f.board.rotation_diagnostics()['never_displayed'], [])
+
     def test_pre_christmas_spacing_does_not_starve_plugin_with_only_news(self):
         self.f.mlb_games.entries = []
         self.f.wall = stamp(7)

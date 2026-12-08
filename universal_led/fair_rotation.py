@@ -74,10 +74,12 @@ class FairRotation:
         ordered = sorted(slots, key=lambda key: (
             deadline(key), key in self.last_shown, key != preferred))
         chosen = ordered[0]
-        # Honor preferences only when the full remaining sweep fits. In an
-        # overloaded cycle, every slot gets one turn before any gets another.
+        # Favorite sources break ties (including the first turn) but must
+        # never repeatedly jump over older sources simply because the wait
+        # budget has spare time. Only spacing preferences may defer a slot,
+        # and only when the remaining sweep can still meet the deadlines.
         if sum(slot.seconds for slot in slots.values()) < self.maximum_wait:
-            candidate = preferred if preferred in slots and preferred not in deferred else chosen
+            candidate = chosen
             if candidate in deferred:
                 candidate = next((key for key in ordered if key not in deferred), chosen)
             start = now + slots[candidate].seconds

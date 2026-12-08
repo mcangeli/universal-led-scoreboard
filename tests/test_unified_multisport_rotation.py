@@ -217,7 +217,7 @@ class UnifiedMultisportTests(unittest.TestCase):
         self.nhl_games.entries = [hockey(2)]
         self.board.configure_rotation(('mlb', 'nhl'), preferred='nhl', maximum_wait=20)
         self.assertEqual(self.render(0), 'game:nhl:nhl:2')
-        self.assertEqual(self.render(5), 'game:nhl:nhl:2')
+        self.assertEqual(self.render(5), 'game:mlb:mlb:1')
         self.news.entries = [TickerItem('Late feed', 'Headline')]
         seen = [self.render(now) for now in range(6, 30)]
         self.assertIn('game:mlb:mlb:1', seen[:14])

@@ -12,6 +12,17 @@ class FairRotationTests(unittest.TestCase):
             scheduler.rendered(now)
         self.assertEqual(seen, {slot.key for slot in slots})
 
+    def test_maximum_wait_is_not_a_delay_for_nonpreferred_content(self):
+        scheduler = FairRotation(300)
+        slots = [Slot(key, 5) for key in ('favorite', 'clock', 'rss:AP', 'plugin:santa', 'plugin:fish')]
+        seen = []
+        for now in range(0, 50, 5):
+            seen.append(scheduler.select(slots, now, preferred='favorite'))
+            scheduler.rendered(now)
+        expected = [slot.key for slot in slots]
+        self.assertEqual(seen, expected * 2)
+        self.assertLess(scheduler.last_shown['plugin:santa'], 50)
+
     def test_duration_and_repeated_frames(self):
         scheduler = FairRotation(10)
         slots = [Slot('a', 5), Slot('b', 5)]

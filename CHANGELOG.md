@@ -2,6 +2,8 @@
 
 ## v0.9.7 (unreleased)
 
+- Fix idle rotation so a favorite sport cannot consume the maximum-wait budget by repeating ahead of plugins and other longer-waiting sources.
+
 - A full-width, mobile-friendly grouped plugin settings editor with clear rotation, scheduling, screen, data source, home and simulation sections where applicable; existing plugin schemas and saved values are preserved.
 - Plugin settings show a snapshot of enablement, idle eligibility, current display and last successful appearance to help troubleshoot missing screens.
 - Clarify appearance spacing as a preference subject to the maximum-wait scheduler.
