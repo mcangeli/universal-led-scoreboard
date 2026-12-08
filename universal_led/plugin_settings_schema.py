@@ -25,7 +25,7 @@ def validate_settings_schema(raw):
         if (not isinstance(key, str) or not key.isidentifier()
                 or key.startswith("_") or not isinstance(spec, dict)):
             raise ManifestError("invalid plugin setting name or definition")
-        allowed = {"type", "default", "min", "max", "label", "description", "choices"}
+        allowed = {"type", "default", "min", "max", "label", "description", "choices", "group"}
         if set(spec) - allowed or spec.get("type") not in TYPES or "default" not in spec:
             raise ManifestError("invalid plugin setting definition")
         kind = spec["type"]
@@ -50,6 +50,9 @@ def validate_settings_schema(raw):
         for field in ("label", "description"):
             if field in spec and (not isinstance(spec[field], str) or len(spec[field]) > 300):
                 raise ManifestError("invalid setting text")
+        if "group" in spec and (not isinstance(spec["group"], str)
+                                or not spec["group"].strip() or len(spec["group"]) > 80):
+            raise ManifestError("invalid plugin settings group")
         if "choices" in spec:
             choices = spec["choices"]
             if not isinstance(choices, list) or not choices or len(choices) > 30 or default not in choices:
@@ -72,10 +75,30 @@ def load_settings_schema(package):
     fields['appearance_every_pages'] = {
         'type': 'integer', 'default': 10 if Path(package).name == 'daily-calendar' else 1,
         'min': 1, 'max': 100,
-        'label': 'Show after N other pages',
-        'description': 'Minimum number of regular non-live pages between appearances. Live games and alerts normally take priority; scheduled plugin overrides are an explicit exception.',
+        'label': 'Preferred spacing (other pages)',
+        'description': 'Preferred number of regular non-live pages between appearances. Fair rotation may show this sooner to meet the maximum wait. Live games and alerts normally take priority.',
     }
     return fields
+
+
+def settings_field_group(key, spec):
+    """Presentation only: existing plugin settings need no schema migration."""
+    if key in ('display_seconds', 'appearance_every_pages'):
+        return 'Display & rotation'
+    if key in ('seasonal_enabled', 'active_month', 'active_start_day', 'active_end_day',
+               'override_enabled', 'override_day'):
+        return 'Schedule & priority'
+    if spec.get('group'):
+        return spec['group']
+    if key == 'provider' or key.startswith(('norad_', 'google_')) or key == 'background_refresh_seconds':
+        return 'Data source'
+    if key.startswith('simulation_'):
+        return 'Simulation'
+    if key.startswith('show_'):
+        return 'Screens to display'
+    if key.startswith(('home_', 'proximity_')) or key == 'distance_unit':
+        return 'Home location'
+    return 'Plugin options'
 
 
 def validated_settings(fields, values):

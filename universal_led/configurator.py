@@ -20,8 +20,7 @@ from .auth import Sessions, verify_password, configure_cli
 from .release import display_version
 from .matrix_settings import load_matrix_settings, validate_matrix_settings, matrix_service_label
 
-LOGIN_HTML='''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scoreboard Login</title><style>body{font:16px system-ui;background:#0c1624;color:#e9eef5;max-width:400px;margin:12vh auto;padding:24px}form{background:#18283b;border:1px solid #34445b;border-radius:12px;padding:24px}input,button{box-sizing:border-box;width:100%;padding:12px;margin:8px 0;border-radius:6px}button{background:#d7b46d;border:0;font-weight:bold;cursor:pointer}.login-error{padding:12px;border:1px solid #d98989;border-radius:8px;background:#49262b;color:#fff0f0}input{background:#f8fafc;color:#111827;border:1px solid #a6b4c5}input:focus-visible,button:focus-visible{outline:3px solid #e8c985;outline-offset:2px}
-</style></head><body><form method="post" action="/login"><h2>Universal LED Scoreboard</h2><p>Administrator login</p>__LOGIN_ERROR__<label>Password<input name="password" type="password" autocomplete="current-password" required></label><button type="submit">Sign In</button><p>Use HTTPS before accessing outside a trusted LAN.</p></form></body></html>'''
+LOGIN_HTML='''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scoreboard Login</title><style>body{font:16px system-ui;background:#0c1624;color:#e9eef5;max-width:400px;margin:12vh auto;padding:24px}form{background:#18283b;border:1px solid #34445b;border-radius:12px;padding:24px}input,button{box-sizing:border-box;width:100%;padding:12px;margin:8px 0;border-radius:6px}button{background:#d7b46d;border:0;font-weight:bold;cursor:pointer}.login-error{padding:12px;border:1px solid #d98989;border-radius:8px;background:#49262b;color:#fff0f0}input{background:#f8fafc;color:#111827;border:1px solid #a6b4c5}input:focus-visible,button:focus-visible{outline:3px solid #e8c985;outline-offset:2px}</style></head><body><form method="post" action="/login"><h2>Universal LED Scoreboard</h2><p>Administrator login</p>__LOGIN_ERROR__<label>Password<input name="password" type="password" autocomplete="current-password" required></label><button type="submit">Sign In</button><p>Use HTTPS before accessing outside a trusted LAN.</p></form></body></html>'''
 
 HTML='''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -85,6 +84,21 @@ section h2{font-size:clamp(21px,1.6vw,26px);line-height:1.25;margin:0 0 18px}
 .sports-view[hidden],.sport-config-panel[hidden]{display:none!important}.sports-view>h3{margin-top:0}
 #sport-picker{margin:10px 0 20px;min-width:170px}.sports-savebar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:20px;padding-top:20px;border-top:1px solid #31415e}
 .rotation-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.rotation-summary .item{display:block;line-height:1.65}
+.plugin-settings-editor{border:1px solid #354968;background:#0e1623;border-radius:12px;padding:18px;margin:0 0 22px;min-width:0}
+.plugin-settings-heading,.plugin-settings-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.plugin-settings-heading h3{margin:0;font-size:19px}.plugin-settings-heading button,.plugin-settings-actions .secondary{background:#182234;color:#e8edf5}
+.plugin-settings-status{padding:10px 12px;border:1px solid #31415e;border-radius:8px;margin:12px 0;line-height:1.5;color:#c1d1e6;overflow-wrap:anywhere}
+.plugin-settings-group{border:1px solid #31415e;border-radius:9px;padding:14px;margin:18px 0;min-width:0}
+.plugin-settings-group legend{font-weight:700;color:#d9e6f7;padding:0 6px}
+.plugin-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;align-items:start}
+.plugin-setting{display:flex;flex-direction:column;gap:6px;min-width:0;margin:0;overflow-wrap:anywhere}
+.plugin-setting>input:not([type=checkbox]),.plugin-setting>select{width:100%;min-width:0}
+.plugin-setting small{color:#aab9ca;font-size:12px;line-height:1.45}
+.plugin-setting-toggle{display:flex;align-items:center;gap:9px;min-width:0;cursor:pointer}
+.plugin-setting-toggle input{margin:0;flex:none;accent-color:#d7b46d}
+.plugin-settings-actions{justify-content:flex-start;padding-top:14px;border-top:1px solid #31415e}
+.plugin-settings-actions p{margin:0;overflow-wrap:anywhere}
+@media(max-width:680px){.plugin-settings-editor{padding:12px}.plugin-settings-grid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <header><div><div class="eyebrow">UNIVERSAL LED SCOREBOARD</div><h1>Scoreboard Configurator</h1><span class="muted">__PREVIEW_VERSION__</span></div><span class="header-note">64 × 32 Display Manager</span></header>
 <div class="shell"><aside><div class="side-title">DISPLAY</div><nav aria-label="Configurator navigation"><button class="nav-item" type="button" onclick="showPage('dashboard')">◫ Dashboard</button> <button class="nav-item" type="button" onclick="showPage('sports')">⚾ Sports</button> <button class="nav-item" type="button" onclick="showPage('display')">▦ Display</button> <button class="nav-item" type="button" onclick="showPage('colors')">◉ Colors</button> <button class="nav-item" type="button" onclick="showPage('news')">▤ Content &amp; News</button> <button class="nav-item" type="button" onclick="showPage('wifi')">◈ Wi-Fi</button> <button class="nav-item" type="button" onclick="showPage('matrix-settings')">▦ Matrix Hardware</button> <button class="nav-item" type="button" onclick="showPage('plugins')">▧ Plugins</button> <button class="nav-item" type="button" onclick="showPage('system')">⚙ System</button></nav><div class="sidebar-footer"><a class="board-button" href="/board" target="_blank" rel="noopener">Open Board View ↗</a><button type="button" class="signout" onclick="logout()">Sign Out</button></div></aside><main><section data-page="dashboard" class="dashboard-page"><div class="page-heading"><div><p class="page-kicker">Board overview</p><h2>Dashboard</h2><p class="muted">Your current display configuration and feed health at a glance.</p></div></div><div class="dashboard-grid"><div class="dashboard-tile dashboard-tile-primary"><h3>Active Configuration</h3><p id="summary">Loading settings…</p></div><div class="dashboard-tile dashboard-tile-primary"><h3>Current Game</h3><p id="current-game" class="muted">Waiting for game information…</p></div><div class="dashboard-tile"><h3>MLB Feed Diagnostics <span id="feed-indicator" class="status-dot" aria-hidden="true"></span></h3><p id="feed-status" class="muted" role="status">MLB feed loading…</p></div><div class="dashboard-tile"><h3>Feed Refresh</h3><p id="last-refresh" class="muted">Last feed update: pending</p></div></div><h3>Rotation selection</h3><div class="dashboard-tile"><h3>Selected sport &amp; priority</h3><p id="dashboard-rotation" class="muted">Checking rotation…</p><p class="muted">Current source and idle rotation health.</p><details><summary>Eligible sources and last display</summary><ul id="rotation-sources"></ul></details></div><h3>System overview</h3><div class="dashboard-grid"><div class="dashboard-tile"><h3>Host &amp; Service</h3><p id="dashboard-host" class="muted" role="status">Checking device…</p></div><div class="dashboard-tile"><h3>Hardware &amp; Resources</h3><p id="dashboard-hardware" class="muted">Checking hardware…</p></div></div><h3>Configured sports</h3><p class="muted">Read-only configuration summary. Feed activity is shown only when available.</p><p id="dashboard-sports-summary" class="muted" role="status">Checking sport feed health…</p><div id="dashboard-sports" class="sports-overview-grid" aria-live="polite">Loading sports…</div><div class="dashboard-actions"><div><h3>Management</h3><p class="muted">Configuration and service actions live on their dedicated pages.</p></div><button type="button" onclick="showPage('system')">System Details</button><button type="button" onclick="showPage('sports')">Sports &amp; Rotation</button></div><details class="dashboard-maintenance"><summary>Maintenance tools (restart, export and import)</summary><div class="dashboard-actions"><div><h3>Scoreboard controls</h3><p class="muted">Board view updates independently every second. Restarting shows the startup splash without rebooting the Pi.</p></div><button type="button" id="restart-scoreboard" onclick="restartScoreboard()">Restart Scoreboard</button></div><p id="restart-status" class="muted" role="status" aria-live="polite"></p><div class="dashboard-actions"><div><h3>Portable Configuration Backup</h3><p class="muted">Download application settings and team colors. Hardware, Wi-Fi and credentials are excluded.</p></div><button type="button" id="download-backup" onclick="downloadBackup()">Download Backup</button></div><p id="backup-status" class="muted" role="status" aria-live="polite"></p><div class="dashboard-actions"><div><h3>Import Portable Backup</h3><p class="muted">Choose a ZIP, preview the changes, then explicitly restore selected sections. Device settings stay local.</p><input id="import-backup-file" type="file" accept=".zip,application/zip" onchange="previewBackup()"/></div></div><div id="import-backup-preview" class="muted" role="status" aria-live="polite"></div><button type="button" id="apply-backup" onclick="applyBackup()" hidden>Restore Selected Sections</button></details></section><section data-page="sports" hidden><h2>Sports &amp; Rotation</h2><p class="muted">Manage active leagues, configure favorites, and review per-sport timing without scrolling through every team.</p><div class="sports-subnav" role="group" aria-label="Sports configuration views"><button type="button" data-sports-view="overview" onclick="showSportsView('overview')">Overview</button><button type="button" data-sports-view="configure" onclick="showSportsView('configure')">Configure Sport</button><button type="button" data-sports-view="rotation" onclick="showSportsView('rotation')">Rotation</button></div><div id="sports-overview" class="sports-view"><h3>Available sports</h3><div class="sports-overview-grid"><button type="button" class="sport-choice" onclick="selectSport('mlb')"><strong>MLB</strong><span id="sport-state-mlb">Configure →</span></button><button type="button" class="sport-choice" onclick="selectSport('nhl')"><strong>NHL</strong><span id="sport-state-nhl">Configure →</span></button><button type="button" class="sport-choice" onclick="selectSport('nba')"><strong>NBA</strong><span id="sport-state-nba">Configure →</span></button><button type="button" class="sport-choice" onclick="selectSport('wnba')"><strong>WNBA</strong><span id="sport-state-wnba">Configure →</span></button><button type="button" class="sport-choice" onclick="selectSport('nfl')"><strong>NFL</strong><span id="sport-state-nfl">Configure →</span></button><button type="button" class="sport-choice" onclick="selectSport('mls')"><strong>MLS</strong><span id="sport-state-mls">Configure →</span></button><button type="button" class="sport-choice" onclick="selectSport('nwsl')"><strong>NWSL</strong><span id="sport-state-nwsl">Configure →</span></button><button type="button" class="sport-choice" onclick="selectSport('english')"><strong>English Football</strong><span id="sport-state-english">Configure →</span></button></div><p class="muted">Choose a sport to edit its settings. Enable and disable sports within Configure Sport.</p></div><div id="sports-configure" class="sports-view" hidden><label for="sport-picker">Sport to configure</label> <select id="sport-picker" onchange="selectSport(this.value)"><option value="mlb">MLB</option><option value="nhl">NHL</option><option value="nba">NBA</option><option value="wnba">WNBA</option><option value="nfl">NFL</option><option value="mls">MLS</option><option value="nwsl">NWSL</option><option value="english">English Football</option></select><div class="sport-config-panel" data-sport-panel="mlb" hidden><fieldset class="favorite-fieldset"><legend>MLB configuration</legend><p><label><input type="checkbox" id="mlb-enabled"> Enable MLB</label></p><h3>MLB standings divisions</h3><p class="muted">Select divisions for standings pages. Independent of MLB game coverage; requires Standings Pages enabled under Content/News.</p><div id="mlb-standings-divisions" class="favorite-team-grid"><label><input type="checkbox" value="AL_EAST"> AL East</label><label><input type="checkbox" value="AL_CENTRAL"> AL Central</label><label><input type="checkbox" value="AL_WEST"> AL West</label><label><input type="checkbox" value="NL_EAST"> NL East</label><label><input type="checkbox" value="NL_CENTRAL"> NL Central</label><label><input type="checkbox" value="NL_WEST"> NL West</label></div><h3>Favorite MLB teams</h3><p class="muted">Select one or more teams. Games featuring any favorite will be included.</p><div id="favorite-teams" class="favorite-team-grid"><label><input type="checkbox" value="ARI"> Arizona Diamondbacks</label><label><input type="checkbox" value="ATL"> Atlanta Braves</label><label><input type="checkbox" value="BAL"> Baltimore Orioles</label><label><input type="checkbox" value="BOS"> Boston Red Sox</label><label><input type="checkbox" value="CHC"> Chicago Cubs</label><label><input type="checkbox" value="CWS"> Chicago White Sox</label><label><input type="checkbox" value="CIN"> Cincinnati Reds</label><label><input type="checkbox" value="CLE"> Cleveland Guardians</label><label><input type="checkbox" value="COL"> Colorado Rockies</label><label><input type="checkbox" value="DET"> Detroit Tigers</label><label><input type="checkbox" value="HOU"> Houston Astros</label><label><input type="checkbox" value="KCR"> Kansas City Royals</label><label><input type="checkbox" value="LAA"> Los Angeles Angels</label><label><input type="checkbox" value="LAD"> Los Angeles Dodgers</label><label><input type="checkbox" value="MIA"> Miami Marlins</label><label><input type="checkbox" value="MIL"> Milwaukee Brewers</label><label><input type="checkbox" value="MIN"> Minnesota Twins</label><label><input type="checkbox" value="NYM"> New York Mets</label><label><input type="checkbox" value="NYY"> New York Yankees</label><label><input type="checkbox" value="OAK"> Athletics</label><label><input type="checkbox" value="PHI"> Philadelphia Phillies</label><label><input type="checkbox" value="PIT"> Pittsburgh Pirates</label><label><input type="checkbox" value="SDP"> San Diego Padres</label><label><input type="checkbox" value="SFG"> San Francisco Giants</label><label><input type="checkbox" value="SEA"> Seattle Mariners</label><label><input type="checkbox" value="STL"> St. Louis Cardinals</label><label><input type="checkbox" value="TBR"> Tampa Bay Rays</label><label><input type="checkbox" value="TEX"> Texas Rangers</label><label><input type="checkbox" value="TOR"> Toronto Blue Jays</label><label><input type="checkbox" value="WSN"> Washington Nationals</label></div><p id="favorite-summary" class="muted" aria-live="polite"></p><p><label>MLB game selection <select id="mode"><option value="favorite">Favorites only</option><option value="fallback">Favorites, otherwise all</option><option value="all">All games</option></select></label></p><p id="mode-help" class="muted" aria-live="polite"></p><p><label>MLB rotation seconds <input id="rotation" type="number" min="1" max="3600" value="12"></label> <label>MLB feed refresh seconds <input id="refresh" type="number" min="1" max="3600" value="60"></label></p><h3>MLB live screen rotation</h3><p class="muted">Percent of each live game interval. Last Play uses the remaining time. Classic must be at least 1%.</p><p><label>Classic % <input id="live-classic" type="number" min="1" max="100" step="1" value="50"></label> <label>Matchup % <input id="live-matchup" type="number" min="0" max="99" step="1" value="25"></label></p><p id="live-play-share" class="muted" aria-live="polite">Last Play: 25%</p></fieldset></div><div class="sport-config-panel" data-sport-panel="nhl" hidden><fieldset class="favorite-fieldset"><legend>NHL configuration</legend>
@@ -100,8 +114,9 @@ section h2{font-size:clamp(21px,1.6vw,26px);line-height:1.25;margin:0 0 18px}
 <p><label>NFL game selection <select id="nfl-mode"><option value="favorite">Favorites only</option><option value="fallback">Favorites, otherwise all</option><option value="all">All games</option></select></label></p><p id="nfl-mode-help" class="muted" aria-live="polite"></p>
 <p><label>NFL rotation seconds <input id="nfl-rotation" type="number" min="5" max="3600" value="12"></label>
 <label>NFL feed refresh seconds <input id="nfl-refresh" type="number" min="5" max="3600" value="60"></label></p></fieldset></div><div class="sport-config-panel" data-sport-panel="mls" hidden><fieldset class="favorite-fieldset"><legend>MLS configuration</legend><p><label><input type="checkbox" id="mls-enabled"> Enable MLS</label></p><h3>MLS standings conferences</h3><p class="muted">Select conferences for idle-time standings. Enable Standings Pages under Content &amp; News.</p><div id="mls-standings-conferences" class="favorite-team-grid"><label><input type="checkbox" value="Eastern Conference"> Eastern Conference</label><label><input type="checkbox" value="Western Conference"> Western Conference</label></div><h3>Favorite MLS teams</h3><p class="muted">Select one or more teams. Games featuring your favorites are prioritized.</p><div id="mls-teams" class="favorite-team-grid"></div><p><label>Game selection <select id="mls-mode"><option value="favorite">Favorites only</option><option value="fallback">Favorites, otherwise all</option><option value="all">All matches</option></select></label></p><p id="mls-mode-help" class="muted" aria-live="polite"></p><p><label>Data source <select id="mls-provider"><option value="league_first">League first, ESPN fallback</option><option value="espn_only">ESPN only</option><option value="league_only">League only (requires native endpoint)</option></select></label></p><p><label>Rotation seconds <input id="mls-rotation" type="number" min="5" max="3600" value="12"></label><label>Refresh seconds <input id="mls-refresh" type="number" min="5" max="3600" value="60"></label></p></fieldset></div><div class="sport-config-panel" data-sport-panel="nwsl" hidden><fieldset class="favorite-fieldset"><legend>NWSL configuration</legend><p><label><input type="checkbox" id="nwsl-enabled"> Enable NWSL</label></p><p><label><input type="checkbox" id="nwsl-standings-enabled"> Show NWSL standings when idle</label></p><h3>Favorite NWSL teams</h3><p class="muted">Select one or more teams. Games featuring your favorites are prioritized.</p><div id="nwsl-teams" class="favorite-team-grid"></div><p><label>Game selection <select id="nwsl-mode"><option value="favorite">Favorites only</option><option value="fallback">Favorites, otherwise all</option><option value="all">All matches</option></select></label></p><p id="nwsl-mode-help" class="muted" aria-live="polite"></p><p><label>Data source <select id="nwsl-provider"><option value="league_first">League first, ESPN fallback</option><option value="espn_only">ESPN only</option><option value="league_only">League only (requires native endpoint)</option></select></label></p><p><label>Rotation seconds <input id="nwsl-rotation" type="number" min="5" max="3600" value="12"></label><label>Refresh seconds <input id="nwsl-refresh" type="number" min="5" max="3600" value="60"></label></p></fieldset></div><div class="sport-config-panel" data-sport-panel="english" hidden><fieldset class="favorite-fieldset"><legend>English football configuration</legend><p><label><input type="checkbox" id="english-enabled"> Enable English football</label></p><h3>Divisions</h3><div id="english-leagues" class="favorite-team-grid"><label><input type="checkbox" value="EPL"> Premier League</label><label><input type="checkbox" value="CHAMPIONSHIP"> Championship</label><label><input type="checkbox" value="LEAGUE_ONE"> League One</label><label><input type="checkbox" value="LEAGUE_TWO"> League Two</label></div><p id="english-game-coverage-summary" class="muted" aria-live="polite"></p><h3>Standings pages</h3><p class="muted">Choose which English divisions appear in idle-time standings. Game coverage is controlled separately above.</p><div id="english-standings-leagues" class="favorite-team-grid"><label><input type="checkbox" value="EPL"> Premier League</label><label><input type="checkbox" value="CHAMPIONSHIP"> Championship</label><label><input type="checkbox" value="LEAGUE_ONE"> League One</label><label><input type="checkbox" value="LEAGUE_TWO"> League Two</label></div><p id="english-standings-coverage-summary" class="muted" aria-live="polite"></p><h3>Favorite clubs</h3><p><label>Search clubs <input id="english-team-search" type="search" placeholder="Search all four divisions" oninput="filterEnglishClubs()"></label></p><div id="english-teams" class="favorite-team-grid"></div><p id="english-team-filter-summary" class="muted" role="status" aria-live="polite"></p><p id="english-team-status" class="muted">Loading club directory…</p><p><label>Game selection <select id="english-mode"><option value="favorite">Favorites only</option><option value="fallback">Favorites, otherwise all</option><option value="all">All matches</option></select></label></p><p id="english-mode-help" class="muted" aria-live="polite"></p><p><label>Rotation seconds <input id="english-rotation" type="number" min="5" max="3600" value="12"></label><label>Refresh seconds <input id="english-refresh" type="number" min="5" max="3600" value="60"></label></p><p class="muted">ESPN is the current data source. Club favorites remain selected when a club changes division.</p></fieldset></div></div><div id="sports-rotation" class="sports-view" hidden><h3>Rotation behavior</h3><p>Each sport currently has its own game rotation and feed refresh timing. Use Configure Sport to adjust those values for the selected league.</p><div class="rotation-summary" id="sports-rotation-summary"></div><p><label>Maximum content wait (seconds) <input id="maximum-content-wait" type="number" min="1" max="86400" step="1" required value="300"></label></p><p class="muted">Shared clock, weather, and countdown rotation settings remain under Display. Live games and scoring alerts take priority over idle content unless a scheduled plugin override is active.</p></div><div class="sports-savebar"><button id="save-settings">Save Sport Settings</button><span id="settings-status" role="status" aria-live="polite"></span></div></section><section data-page="display" hidden><h2>Shared Display Settings</h2><fieldset class="favorite-fieldset"><legend>Time &amp; Weather</legend><label><input id="clock-enabled" type="checkbox"> Enable clock rotation</label><label>Time zone <select id="clock-timezone"><option value="America/New_York">Eastern (ET)</option><option value="America/Chicago">Central (CT)</option><option value="America/Denver">Mountain (MT)</option><option value="America/Phoenix">Arizona (MST, no DST)</option><option value="America/Los_Angeles">Pacific (PT)</option><option value="America/Anchorage">Alaska (AKT)</option><option value="Pacific/Honolulu">Hawaii (HST)</option><option value="UTC">UTC</option><option value="Europe/London">London (UK)</option><option value="Europe/Paris">Central Europe</option><option value="Asia/Tokyo">Japan</option><option value="Australia/Sydney">Sydney</option></select></label><label>Time format <select id="clock-format"><option value="12h">12-hour</option><option value="24h">24-hour</option></select></label><label>Clock every N non-live slots <input id="clock-interval" type="number" min="1" max="20" value="5"></label><label><input id="weather-enabled" type="checkbox"> Enable weather display</label><label><input id="forecast-enabled" type="checkbox"> Enable 3-day forecast</label><label>Weather location <input id="weather-location" type="text" placeholder="City or ZIP"></label><label>Temperature unit <select id="weather-unit"><option value="fahrenheit">Fahrenheit</option><option value="celsius">Celsius</option></select></label><label>Weather provider <select id="weather-provider"><option value="open-meteo">Open-Meteo (no key)</option><option value="openweathermap">OpenWeatherMap (API key)</option></select></label><label>OpenWeatherMap API key <input id="weather-key" type="password" autocomplete="new-password" placeholder="Leave blank to keep saved key"></label><button type="button" onclick="saveClockSettings()">Save Time &amp; Weather</button><p id="clock-status" role="status"></p></fieldset><fieldset class="favorite-fieldset"><legend>Season Opening Countdown</legend><p class="muted">Optional shared countdown. Enter an opening date with its timezone offset, such as 2027-03-25T13:00:00-04:00. Disabled until configured.</p><p><label><input id="countdown-enabled" type="checkbox"> Enable countdown</label></p><p><label>Sport <select id="countdown-sport"><option value="mlb">MLB</option><option value="nba">NBA</option><option value="nfl">NFL</option><option value="nhl">NHL</option><option value="mls">MLS</option><option value="efl">EFL</option></select></label> <label>Season <input id="countdown-season" type="text" placeholder="2027"></label></p><p><label>Date source <select id="countdown-source"><option value="manual">Manual date</option><option value="automatic">Automatic MLB schedule</option></select></label></p><p><label>Opening date/time (ISO with timezone) <input id="countdown-opening" type="text" placeholder="2027-03-25T13:00:00-04:00"></label></p><p><label>Target <select id="countdown-target"><option value="league">League opening</option><option value="favorite">Favorite team opening</option></select></label> <label>Team code <input id="countdown-team" type="text" placeholder="ATL"></label></p><p><label>Display <select id="countdown-window"><option value="offseason">Offseason only</option><option value="within_days">Within N days</option><option value="always">Always when no live game</option></select></label> <label>Days <input id="countdown-days" type="number" min="1" max="366" value="30"></label></p><button type="button" onclick="saveCountdown()">Save Countdown</button><p id="countdown-status" role="status" aria-live="polite"></p><p id="countdown-feed-status" class="muted" role="status" aria-live="polite">Schedule status not checked.</p><button type="button" onclick="refreshCountdownStatus()">Check Schedule Status</button></fieldset></section><section data-page="wifi" hidden><h2>Wi-Fi & Hotspot</h2><p id="wifi-recovery-readiness" class="muted" role="status">Checking recovery protection…</p><p id="wifi-info">Loading…</p><h4>Saved Wi-Fi connections</h4><div id="wifi-profiles" class="grid"><p class="muted">Loading saved profiles…</p></div><button type="button" onclick="refreshWifi()">Refresh Wi-Fi</button> <button type="button" onclick="scanWifi()">Scan Networks</button><p id="wifi-scan-status" class="muted" role="status" aria-live="polite">Click Scan Networks to list nearby access points.</p><div id="wifi-networks" class="grid"></div><div id="wifi-selection" hidden><h4>Selected network: <span id="wifi-selected-name"></span></h4><p id="wifi-selected-security"></p><label>Network password <input id="wifi-password" type="password" autocomplete="off" minlength="8" maxlength="63"></label><p id="wifi-connect-note" class="muted">Network switching requires the privileged helper and recovery worker. Keep Ethernet connected during initial testing.</p><button type="button" onclick="connectWifi()">Connect Wi-Fi</button><p id="wifi-connect-result" role="status"></p></div><h4>Hotspot Settings</h4><p class="muted">Change the password for Universal-LED-Setup. Changes take effect the next time the hotspot starts.</p><label>New hotspot password <input id="hotspot-password" type="password" minlength="8" maxlength="63" autocomplete="new-password"></label> <label>Confirm password <input id="hotspot-confirm" type="password" minlength="8" maxlength="63" autocomplete="new-password"></label> <button type="button" onclick="saveHotspotPassword()">Save Hotspot Password</button><p id="hotspot-result" role="status"></p></section><section data-page="matrix-settings" hidden><h2>Physical Matrix Settings</h2><p class="muted">Hardware changes require restarting only uls-matrix.service. Saving does not restart the hardware automatically.</p><div class="grid"><label class="item"><input type="checkbox" id="matrix-enabled"> Enable physical matrix output</label><label class="item">Brightness (1–100%) <input type="number" id="matrix-brightness" min="1" max="100" value="40"></label><label class="item">GPIO slowdown (0–10) <input type="number" id="matrix-slowdown" min="0" max="10" value="4"></label><label class="item">Hardware mapping <select id="matrix-mapping"><option value="adafruit-hat">Adafruit HAT</option><option value="adafruit-hat-pwm">Adafruit HAT PWM</option><option value="regular">Regular</option><option value="compute-module">Compute Module</option></select></label><label class="item">Frame poll interval (seconds) <input type="number" id="matrix-interval" min="0.05" max="10" step="0.05" value="0.2"></label></div><p><button type="button" onclick="saveMatrixSettings()">Save Matrix Settings</button> <button type="button" onclick="applyMatrixSettings()">Apply Saved Settings</button></p><p id="matrix-service-state" class="muted" role="status">Checking matrix service…</p><p id="matrix-settings-status" role="status" aria-live="polite"></p></section><section data-page="plugins" hidden><div class="page-heading"><div><p class="page-kicker">Extensions</p><h2>Plugin Manager</h2><p class="muted">Install, configure and manage optional 64×32 scoreboard screens.</p></div><button type="button" onclick="loadPluginInventory()">Refresh plugins</button></div>
+<div id="plugin-settings-editor" class="plugin-settings-editor" role="region" aria-label="Plugin settings" hidden></div>
 <div class="dashboard-grid">
-<div class="dashboard-tile"><h3>Installed plugins</h3><p class="muted">Manage active plugins. Disable a plugin before uninstalling it.</p><div id="plugin-inventory" role="status" aria-live="polite">Loading installed plugins…</div><div id="plugin-settings-editor" role="region" aria-label="Plugin settings"></div></div>
+<div class="dashboard-tile"><h3>Installed plugins</h3><p class="muted">Manage active plugins. Disable a plugin before uninstalling it.</p><div id="plugin-inventory" role="status" aria-live="polite">Loading installed plugins…</div></div>
 <div class="dashboard-tile"><h3>Install from GitHub</h3><p class="muted">For custom plugins not listed below. Review never installs or runs code.</p><label for="plugin-github-url">GitHub plugin URL</label><input id="plugin-github-url" type="url" placeholder="https://github.com/owner/repo"><button type="button" onclick="reviewGithubPlugin()">Review plugin</button><pre id="plugin-github-review" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><button id="plugin-github-install" type="button" onclick="installReviewedGithubPlugin()" hidden>Install reviewed plugin (disabled)</button><button id="plugin-github-update" type="button" onclick="updateReviewedGithubPlugin()" hidden>Update reviewed plugin</button></div>
 <div class="dashboard-tile"><h3>Available plugins</h3><p class="muted">Official ULS plugins, maintained separately from Core. Review a source before installation.</p><button type="button" onclick="loadPluginInventory(true)">Refresh catalog</button><p id="plugin-catalog-status" class="muted" role="status"></p><div id="plugin-available" role="status" aria-live="polite">Loading available plugins…</div></div>
 <div class="dashboard-tile"><h3>Bundled examples</h3><p class="muted">Examples included with ULS Core, independent of the official plugin catalog.</p><div id="plugin-bundled"><p>Hello World v0.1.0 · 64×32 reference screen</p><p id="plugin-bundled-state" class="muted">Checking installation…</p><button id="plugin-bundled-install" type="button" onclick="installBundledHelloWorld()" hidden>Install Hello World</button><p id="plugin-bundled-install-status" role="status"></p></div><button type="button" onclick="previewHelloWorld()">Preview Hello World</button><canvas id="plugin-hello-preview" width="64" height="32" style="width:256px;max-width:100%;aspect-ratio:2/1;image-rendering:pixelated;background:#000" aria-label="Hello World 64 by 32 plugin preview" hidden></canvas><p id="plugin-hello-status" role="status"></p></div>
@@ -232,7 +247,7 @@ async function removePlugin(id){
   const response=await fetch('/api/plugins/uninstall',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Configurator-Token':__TOKEN__},body:JSON.stringify({id,confirm:true})});
   const result=await response.json();
   if(!response.ok)throw new Error(result.error||'HTTP '+response.status);
-  document.getElementById('plugin-settings-editor').replaceChildren();
+  closePluginSettings();
   await loadPluginInventory();
  }catch(error){target.textContent='Uninstall failed: '+error.message}
 }
@@ -247,6 +262,8 @@ async function setPluginEnabled(id,enabled){
 }
 async function refreshPluginData(pluginId){
  const target=document.getElementById('plugin-settings-editor');
+ closePluginSettings();
+ if(target)target.hidden=false;
  try{
   const response=await fetch('/api/plugins/cache/refresh',{
    method:'POST',credentials:'same-origin',
@@ -260,54 +277,107 @@ async function refreshPluginData(pluginId){
   if(target)target.textContent='Data cache cleared for '+pluginId+'. The next render requests fresh data.';
  }catch(error){if(target)target.textContent='Refresh failed: '+error.message}
 }
+let pluginSettingsRequest=0;
+function closePluginSettings(){
+ pluginSettingsRequest++;
+ const target=document.getElementById('plugin-settings-editor');
+ if(target){target.replaceChildren();target.hidden=true;}
+}
 async function editPluginSettings(pluginId){
  const target=document.getElementById('plugin-settings-editor');
  if(!target)return;
- target.replaceChildren();
+ const request=++pluginSettingsRequest;
+ target.hidden=false;
  target.textContent='Loading settings for '+pluginId+'…';
+ target.scrollIntoView({block:'start'});
  try{
   const response=await fetch('/api/plugins/settings?id='+encodeURIComponent(pluginId),{credentials:'same-origin',cache:'no-store'});
   const data=await response.json();
+  if(request!==pluginSettingsRequest)return;
   if(!response.ok)throw new Error(data.error||'HTTP '+response.status);
   target.replaceChildren();
-  const title=document.createElement('h3');title.textContent='Settings: '+pluginId;target.appendChild(title);
-  const form=document.createElement('form');
-  const inputs={};
-  for(const [key,spec] of Object.entries(data.fields)){
-   const label=document.createElement('label');
-   label.textContent=(spec.label||key)+' ';
-   let control;
-   if(Array.isArray(spec.choices)){
-    control=document.createElement('select');
-    for(const choice of spec.choices){
-     const option=document.createElement('option');
-     option.value=String(choice);option.textContent=String(choice);
-     control.appendChild(option);
-    }
-    control.value=String(data.values[key]);
-   }else{
-    control=document.createElement('input');
-    control.type=spec.type==='boolean'?'checkbox':spec.type==='string'?'text':'number';
-    if(spec.type==='boolean')control.checked=data.values[key];
-    else control.value=String(data.values[key]);
-    if(spec.type==='integer')control.step='1';
-    else if(spec.type==='number')control.step='any';
-    if(spec.min!==undefined)control.min=String(spec.min);
-    if(spec.max!==undefined)control.max=String(spec.max);
-   }
-   control.name=key;
-   inputs[key]=control;
-   label.appendChild(control);
-   if(spec.description){const hint=document.createElement('small');hint.textContent=spec.description;label.appendChild(hint)}
-   form.appendChild(label);
+  const heading=document.createElement('div');heading.className='plugin-settings-heading';
+  const title=document.createElement('h3');title.textContent=(data.name||pluginId)+' settings';heading.appendChild(title);
+  const close=document.createElement('button');close.type='button';close.textContent='Close';close.addEventListener('click',closePluginSettings);heading.appendChild(close);
+  target.appendChild(heading);
+  const info=document.createElement('p');info.className='plugin-settings-status';
+  const runtime=data.rotation;
+  let rotationText=data.enabled?'Enabled':'Disabled — enable the plugin to display it';
+  if(data.enabled&&runtime){
+   if(runtime.current)rotationText+=' · On display now';
+   else if(runtime.error)rotationText+=' · Render error: '+runtime.error;
+   else if(runtime.eligible)rotationText+=' · Eligible for idle rotation'+(runtime.priority==='live'?' (waiting for live games to finish)':'');
+   else rotationText+=' · Not currently eligible for idle rotation';
+   if(runtime.last_displayed_at!=null)rotationText+=' · Last displayed: '+new Date(runtime.last_displayed_at*1000).toLocaleString();
+   else rotationText+=' · Not yet displayed in this rotation';
   }
-  const save=document.createElement('button');save.type='submit';save.textContent='Save plugin settings';form.appendChild(save);
-  const status=document.createElement('p');status.setAttribute('role','status');form.appendChild(status);
+  info.textContent=rotationText;target.appendChild(info);
+  const form=document.createElement('form');
+  const inputs=new Map();
+  const groups=new Map();
+  const order=['Display & rotation','Schedule & priority','Screens to display','Data source','Home location','Plugin options','Simulation'];
+  for(const [key,spec] of Object.entries(data.fields)){
+   const group=spec.group||'Plugin options';
+   if(!groups.has(group))groups.set(group,[]);
+   groups.get(group).push([key,spec]);
+  }
+  const rank=name=>order.includes(name)?order.indexOf(name):order.length;
+  const groupHints={
+   'Display & rotation':'Control how long and how often this plugin appears.',
+   'Schedule & priority':'Choose when the plugin is eligible and whether it may take over the display.',
+   'Screens to display':'Select the screens you want to see.',
+   'Data source':'Choose where the plugin gets its data and how often it refreshes.',
+   'Home location':'Set the location used for distance and arrival estimates.',
+   'Simulation':'Preview tracking for testing. Return to a live provider for the real Christmas countdown.'
+  };
+  for(const [group,fields] of [...groups].sort((a,b)=>rank(a[0])-rank(b[0]))){
+   const section=document.createElement('fieldset');section.className='plugin-settings-group';
+   const legend=document.createElement('legend');legend.textContent=group;section.appendChild(legend);
+   if(Object.prototype.hasOwnProperty.call(groupHints,group)){const hint=document.createElement('p');hint.className='muted';hint.textContent=groupHints[group];section.appendChild(hint)}
+   const grid=document.createElement('div');grid.className='plugin-settings-grid';
+   for(const [key,spec] of fields){
+    const field=document.createElement('div');field.className='plugin-setting';
+    const label=document.createElement('label');label.htmlFor='plugin-setting-'+key;
+    const labelText=document.createElement('span');labelText.textContent=spec.label||key;
+    let control;
+    if(Array.isArray(spec.choices)){
+     control=document.createElement('select');
+     for(const choice of spec.choices){
+      const option=document.createElement('option');
+      option.value=String(choice);option.textContent=String(choice);
+      control.appendChild(option);
+     }
+     control.value=String(data.values[key]);
+    }else{
+     control=document.createElement('input');
+     control.type=spec.type==='boolean'?'checkbox':spec.type==='string'?'text':'number';
+     if(spec.type==='boolean')control.checked=data.values[key];
+     else control.value=String(data.values[key]);
+     if(spec.type==='integer')control.step='1';
+     else if(spec.type==='number')control.step='any';
+     if(spec.min!==undefined)control.min=String(spec.min);
+     if(spec.max!==undefined)control.max=String(spec.max);
+    }
+    control.name=key;control.id='plugin-setting-'+key;
+    if(spec.type==='integer'||spec.type==='number')control.required=true;
+    inputs.set(key,control);
+    if(control.type==='checkbox'){
+     label.className='plugin-setting-toggle';label.append(control,labelText);field.appendChild(label);
+    }else{label.appendChild(labelText);field.append(label,control)}
+    if(spec.description){const hint=document.createElement('small');hint.id=control.id+'-hint';hint.textContent=spec.description;control.setAttribute('aria-describedby',hint.id);field.appendChild(hint)}
+    grid.appendChild(field);
+   }
+   section.appendChild(grid);form.appendChild(section);
+  }
+  const actions=document.createElement('div');actions.className='plugin-settings-actions';
+  const save=document.createElement('button');save.type='submit';save.textContent='Save plugin settings';actions.appendChild(save);
+  const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary';cancel.textContent='Cancel';cancel.addEventListener('click',closePluginSettings);actions.appendChild(cancel);
+  const status=document.createElement('p');status.setAttribute('role','status');actions.appendChild(status);form.appendChild(actions);
   form.addEventListener('submit',async event=>{
    event.preventDefault();
    const values={};
    for(const [key,spec] of Object.entries(data.fields)){
-    const control=inputs[key];
+    const control=inputs.get(key);
     values[key]=spec.type==='boolean'?control.checked:spec.type==='integer'?Number.parseInt(control.value,10):spec.type==='number'?Number(control.value):control.value;
    }
    save.disabled=true;status.textContent='Saving…';
@@ -317,12 +387,12 @@ async function editPluginSettings(pluginId){
     if(!contentType.includes('application/json'))throw new Error('Server returned HTTP '+response.status+' ('+contentType+'), not JSON');
     const result=await response.json();
     if(!response.ok)throw new Error(result.error||'HTTP '+response.status);
-    status.textContent='Settings saved.';
+    status.textContent='Settings saved. Changes are picked up automatically.';
    }catch(error){status.textContent='Could not save settings: '+error.message}
    finally{save.disabled=false}
   });
   target.appendChild(form);
- }catch(error){target.textContent='Plugin settings unavailable: '+error.message}
+ }catch(error){if(request===pluginSettingsRequest)target.textContent='Plugin settings unavailable: '+error.message}
 }
 async function loadPluginInventory(refreshCatalog=false){
  const installed=document.getElementById('plugin-inventory');
@@ -1786,7 +1856,7 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
                     self.send_json(500, {'error': str(exc)})
             elif path=='/api/plugins/settings':
                 from .plugin_registry import read_registry
-                from .plugin_settings_schema import load_settings_schema
+                from .plugin_settings_schema import load_settings_schema, settings_field_group
                 from .plugin_settings_store import read_plugin_settings
                 from .plugin_manifest import ManifestError
                 from urllib.parse import parse_qs
@@ -1794,12 +1864,32 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
                 root = Path(plugin_root) if plugin_root is not None else Path('/var/lib/uls/plugins')
                 registry = Path(plugin_registry) if plugin_registry is not None else Path('/var/lib/uls/plugins.json')
                 try:
-                    if plugin_id not in read_registry(registry):
+                    records = read_registry(registry)
+                    if plugin_id not in records:
                         raise ManifestError('Plugin is not installed')
                     package = root / plugin_id
                     fields = load_settings_schema(package)
                     values = read_plugin_settings(package, root.parent / 'plugin-settings', plugin_id)
-                    self.send_json(200, {'id': plugin_id, 'fields': fields, 'values': values})
+                    from .plugin_manifest import load_plugin_manifest
+                    manifest = load_plugin_manifest(package)
+                    fields = {key: dict(spec, group=settings_field_group(key, spec))
+                              for key, spec in fields.items()}
+                    rotation = None
+                    if rotation_status is not None:
+                        data = rotation_status()
+                        key = 'plugin:' + plugin_id
+                        last_shown = data.get('last_displayed_at', {}).get(key)
+                        override_shown = data.get('override_last_displayed_at', {}).get(key)
+                        rotation = {
+                            'eligible': key in data.get('eligible_sources', ()),
+                            'current': data.get('current_source') == key,
+                            'priority': data.get('priority'),
+                            'last_displayed_at': max((t for t in (last_shown, override_shown) if t is not None), default=None),
+                            'error': data.get('provider_errors', {}).get(key),
+                        }
+                    self.send_json(200, {'id': plugin_id, 'name': manifest.name,
+                                         'enabled': records[plugin_id]['enabled'], 'rotation': rotation,
+                                         'fields': fields, 'values': values})
                 except (ManifestError, OSError, ValueError) as exc:
                     self.send_json(400, {'error': str(exc)})
             elif path=='/api/plugins/inventory':

@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.9.7 (2026-12-07)
+
+- Fix idle rotation so a favorite sport cannot consume the maximum-wait budget by repeating ahead of plugins and other longer-waiting sources.
+
+- A full-width, mobile-friendly grouped plugin settings editor with clear rotation, scheduling, screen, data source, home and simulation sections where applicable; existing plugin schemas and saved values are preserved.
+- Plugin settings show a snapshot of enablement, idle eligibility, current display and last successful appearance to help troubleshoot missing screens.
+- Clarify appearance spacing as a preference subject to the maximum-wait scheduler.
+
+The v0.9.7 regression suite ran 1,927 tests with 15 skips and no failures. The operator confirmed the cleaner settings layout and restored plugin rendering on the production Raspberry Pi 3.
+
 ## v0.9.6 (2026-12-07)
 
 - Opt-in calendar windows and exclusive display override days for native screen plugins, using the board timezone. Concurrent overrides rotate fairly; ordinary priorities resume outside the window or if an override fails.

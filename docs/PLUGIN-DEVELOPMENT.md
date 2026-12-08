@@ -49,7 +49,7 @@ Fields: `id` (lowercase alphanumeric with optional separators `.`, `_`, `-`, max
 }
 ```
 
-A screen plugin **must** declare `display_seconds` as an integer, with its schema bounds within 1–3600 seconds. At most 32 fields are supported; field names must be public Python identifiers. Supported types: `integer`, `number`, `boolean`, `string`. Each field requires a correctly typed `default`. Optional properties: numeric `min`/`max`, `choices`, `label`, `description`. Unknown fields and out-of-range values fail validation. The schema must be no larger than 16 KiB. ULS stores validated settings **outside** the plugin package, preserving them across updates.
+A screen plugin **must** declare `display_seconds` as an integer, with its schema bounds within 1–3600 seconds. At most 32 fields are supported; field names must be public Python identifiers. Supported types: `integer`, `number`, `boolean`, `string`. Each field requires a correctly typed `default`. Optional properties: numeric `min`/`max`, `choices`, `label`, `description`. Core v0.9.7+ also supports optional `group` (a nonempty section label up to 80 characters). Older cores do not support this property; existing schemas without it are grouped automatically. Display duration and host-owned appearance spacing are always grouped under Display & rotation; calendar override fields appear under Schedule & priority. Unknown fields and out-of-range values fail validation. The schema must be no larger than 16 KiB. ULS stores validated settings **outside** the plugin package, preserving them across updates.
 
 ### Example screen class (new external plugin)
 
