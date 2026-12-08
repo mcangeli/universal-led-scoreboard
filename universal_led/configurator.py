@@ -1449,7 +1449,7 @@ async function refreshStatus(){
   const newsHealth=document.getElementById('news-diagnostics');
   if(newsHealth){const n=data.news;const counts=n?Object.entries(n.counts||{}).map(([name,count])=>name+': '+count).join(', '):'';const errors=n?Object.entries(n.custom_errors||{}).map(([name,error])=>name+': '+error).join('; '):'';newsHealth.textContent=n?('Worker: '+(n.running?'Running':'Stopped')+' | Cached headlines: '+(counts||'None')+' | Last attempt: '+when(n.last_attempt)+' | Last completed refresh: '+when(n.last_success)+' | Errors: '+([n.error,errors].filter(Boolean).join('; ')||'None')+' | Preferred spacing: '+data.news_timing.rotation_interval+' slots | '+((rotation.live_sports||[]).length?'Suppressed by live sports: '+rotation.live_sports.join(', '):'No live sports detected')):'Runtime news diagnostics unavailable';}
   const selected=rotation.selected_sport?String(rotation.selected_sport).toUpperCase():'None';
-  const priority=rotation.priority==='live'?'Live games first':rotation.priority==='normal'?'Normal rotation':'Unavailable';
+  const priority=rotation.priority==='live'?'Live games first':rotation.priority==='normal'?'Normal rotation':rotation.priority==='plugin_override'?'Scheduled plugin override':'Unavailable';
   document.getElementById('current-game').textContent=(data.current_game?('Selected game: '+data.current_game.away+' @ '+data.current_game.home+' | '+data.current_game.status):'No game selected')+' | Selected sport: '+selected+' | '+priority;
   const sportGrid=document.getElementById('dashboard-sports');
   if(sportGrid){
@@ -1617,7 +1617,7 @@ async function refreshDashboardRotation(){
   const names={mlb:'MLB',nhl:'NHL',nba:'NBA',wnba:'WNBA',nfl:'NFL',mls:'MLS',nwsl:'NWSL',english:'English Football'};
   const selected=data.selected_sport?(names[data.selected_sport]||data.selected_sport):'No eligible sport';
   const live=(data.live_sports||[]).map(s=>names[s]||s);
-  const priority={live:'Live games',scoring_alert:'Scoring alert',normal:'Idle rotation'};
+  const priority={live:'Live games',scoring_alert:'Scoring alert',normal:'Idle rotation',plugin_override:'Scheduled plugin override'};
   const duration=seconds=>{
    const whole=Math.ceil(seconds);
    return whole>=60?Math.floor(whole/60)+'m '+whole%60+'s':whole+'s';
@@ -2753,10 +2753,13 @@ def main():
     from .frame_bridge import write_frame
     frame_path = Path(os.environ.get('ULS_FRAME_FILE', '/run/universal-led-scoreboard/live-frame.ppm'))
     frame_stop = threading.Event()
-    from .native_plugin_runtime import enabled_screen_slots
+    from .native_plugin_runtime import enabled_screen_slots, refresh_enabled_plugins
     plugin_root = Path('/var/lib/uls/plugins')
     plugin_registry = Path('/var/lib/uls/plugins.json')
     active_plugin_ids = None
+    def plugin_timezone():
+        from .time_weather_settings import load_time_weather
+        return load_time_weather(args.config_dir)['timezone']
     from .worker_watchdog import restart_dead_workers, stalled_workers
     def recover_pollers():
         settings = renderer.settings()
@@ -2786,8 +2789,8 @@ def main():
                 if now - last_plugin_scan >= 5.0 or active_plugin_ids is None:
                     last_plugin_scan = now
                     try:
-                        slots = enabled_screen_slots(plugin_root, plugin_registry)
-                        signature = tuple((slot.plugin_id, slot.display_seconds, slot.appearance_every_pages) for slot in slots)
+                        slots = enabled_screen_slots(plugin_root, plugin_registry, plugin_timezone())
+                        signature = tuple(slot.signature for slot in slots)
                         if signature != active_plugin_ids:
                             board.set_bullpen_slots(slots)
                             active_plugin_ids = signature
@@ -2799,6 +2802,10 @@ def main():
             frame_stop.wait(1.0)
     frame_thread = threading.Thread(target=publish_frames, daemon=True, name='frame-publisher')
     frame_thread.start()
+    plugin_refresh_thread = threading.Thread(target=refresh_enabled_plugins,
+        args=(plugin_root, plugin_registry, frame_stop, plugin_timezone),
+        daemon=True, name='plugin-provider-refresh')
+    plugin_refresh_thread.start()
     update_thread = threading.Thread(target=update_indicator.run, args=(frame_stop,),
                                      daemon=True, name='update-indicator')
     update_thread.start()
@@ -2809,6 +2816,7 @@ def main():
     finally:
         frame_stop.set()
         frame_thread.join(timeout=3)
+        plugin_refresh_thread.join(timeout=1)
         update_thread.join(timeout=1)
         weather.stop()
         news.stop()

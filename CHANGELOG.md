@@ -1,5 +1,10 @@
 # Changelog
 
+## Scheduled plugin overrides (unreleased)
+
+- Opt-in calendar windows and exclusive display override days for native screen plugins, using the board timezone. Concurrent overrides rotate fairly; ordinary priorities resume outside the window or if an override fails.
+- Optional isolated background refresh for plugins with cached data; the frame publisher never fetches provider data.
+
 ## v0.9.5 (unreleased)
 
 - Optional horizontal headline scrolling with a fixed source label and slot timing that allows each headline to finish.

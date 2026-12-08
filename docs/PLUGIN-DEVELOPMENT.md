@@ -125,3 +125,29 @@ Expected size: **6144 bytes**. Use the same Python environment as ULS. Add unit 
 The bundled Hello World uses a static two-line display and does not include a settings schema. The settings example above illustrates a **new external plugin**, not the exact bundled source. See [the actual bundled code](../plugins/hello-world/hello_world.py).
 
 See [installation guide](INSTALLATION.md), [0.9.0 release checklist](V090-RELEASE-CHECKLIST.md), and [external plugin examples](https://github.com/mcangeli/uls-plugins).
+
+## Opt-in scheduled overrides and cached providers (new host support)
+
+Screen plugins can declare these optional settings in their schema. The host reads
+them as data; it never imports the plugin into the configurator.
+
+- `active_month` (integer 1–12), `active_start_day`, `active_end_day` (integers
+  1–31, inclusive, same month), `seasonal_enabled` (boolean): when enabled, the
+  plugin is eligible only in the configured window.
+- `override_enabled` (boolean) and `override_day` (integer 1–31): an explicit
+  exclusive override on that date, within the active window, in the board's
+  configured timezone. On that day the enabled plugin preempts live sports,
+  scoring alerts, and idle content. Multiple eligible overrides rotate fairly.
+  Disabling the plugin, ending the date, or failure to render returns to
+  normal scheduling. A simulation provider can be previewed outside the window
+  but does not take over outside its configured override day.
+- `background_refresh_seconds` (integer 30–86400): opts into an independent
+  bounded subprocess refresh. Implement `refresh()` on the screen class.
+  It must store a validated snapshot atomically and retain last-good data on
+  errors. Implement optional `configure_runtime(context)` to receive the
+  host timezone and the plugin-specific cache_path outside the code package.
+  `render()` must only read the cache, never perform a network request.
+
+The scheduler uses these optional fields only when present; existing plugins
+remain unchanged. These features require the scheduled-override host build.
+No release merge, tag, or physical installation is implied by this branch.

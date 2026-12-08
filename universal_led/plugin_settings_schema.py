@@ -73,7 +73,7 @@ def load_settings_schema(package):
         'type': 'integer', 'default': 10 if Path(package).name == 'daily-calendar' else 1,
         'min': 1, 'max': 100,
         'label': 'Show after N other pages',
-        'description': 'Minimum number of regular non-live pages between appearances. Live games and alerts always take priority.',
+        'description': 'Minimum number of regular non-live pages between appearances. Live games and alerts normally take priority; scheduled plugin overrides are an explicit exception.',
     }
     return fields
 
