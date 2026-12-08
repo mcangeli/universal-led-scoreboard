@@ -20,6 +20,23 @@ class NewsHeadlinePagingTests(unittest.TestCase):
         self.assertNotEqual(NewsHeadlineScreen(text,offset=0).render().pixels,
                             NewsHeadlineScreen(text,offset=16).render().pixels)
 
+    def test_horizontal_ticker_keeps_moving_and_repeats(self):
+        title = 'THE BRAVES WIN ANOTHER GAME'
+        width = len(title) * 4 - 1
+        def frame(offset):
+            return NewsHeadlineScreen(title, 'AP', offset=offset, horizontal=True).render().pixels
+        tail = width - 63
+        self.assertNotEqual(frame(tail), frame(tail + 4))
+        self.assertNotEqual(frame(tail + 4), frame(tail + 8))
+        self.assertEqual(frame(0), frame(width + 13))
+        self.assertEqual(frame(7), frame(width + 20))
+        self.assertEqual(frame(0)[:9], frame(tail + 8)[:9])
+
+    def test_horizontal_short_headline_stays_centered(self):
+        self.assertEqual(
+            NewsHeadlineScreen('BRAVES WIN', horizontal=True).render().pixels,
+            NewsHeadlineScreen('BRAVES WIN', offset=1000, horizontal=True).render().pixels)
+
 
 if __name__=='__main__':
     unittest.main()

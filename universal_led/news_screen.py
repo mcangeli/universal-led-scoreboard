@@ -41,8 +41,16 @@ class NewsHeadlineScreen:
         if self.horizontal:
             headline = self.ticker_text(self.headline)
             width = len(headline) * 4 - 1
-            x = (64 - width) // 2 if width <= 64 else max(1 - self.offset, 64 - width)
-            small(frame, headline, x, 17, ink)
+            if width <= 64:
+                small(frame, headline, (64 - width) // 2, 17, ink)
+            else:
+                # Keep moving after the tail becomes readable. Repeat with a
+                # small gap until the rotation scheduler advances the slot.
+                cycle = width + 13  # three extra character spaces plus normal glyph spacing
+                x = 1 - max(0, int(self.offset)) % cycle
+                small(frame, headline, x, 17, ink)
+                if x + cycle < 64:
+                    small(frame, headline, x + cycle, 17, ink)
             return frame
         first, second = headline_page(self.headline, self.offset)
         small(frame, first, 0, 13, ink)
