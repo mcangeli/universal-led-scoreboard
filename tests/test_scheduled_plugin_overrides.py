@@ -80,6 +80,28 @@ class OverrideIntegrationTests(unittest.TestCase):
         self.assertEqual(self.f.render(0), 'plugin:one')
         self.assertEqual(self.f.render(4), 'plugin:two')
 
+    def test_pre_christmas_plugin_with_three_page_spacing_remains_eligible(self):
+        self.f.mlb_games.entries = [fixtures.baseball(1), fixtures.baseball(2), fixtures.baseball(3)]
+        self.f.wall = stamp(7)
+        santa = self.slot()
+        santa.appearance_every_pages = 3
+        self.f.board.set_bullpen_slots([santa])
+        sources = [self.f.render(t) for t in range(60)]
+        self.assertIn('plugin:santa', sources)
+        self.assertIn('plugin:santa', self.f.board.rotation_diagnostics()['eligible_sources'])
+        self.assertGreaterEqual(sources.count('plugin:santa'), santa.display_seconds)
+
+    def test_pre_christmas_spacing_does_not_starve_plugin_with_only_news(self):
+        self.f.mlb_games.entries = []
+        self.f.wall = stamp(7)
+        self.f.news.entries = [fixtures.TickerItem('AP', 'Headline', source_id='rss:ap')]
+        santa = self.slot()
+        santa.appearance_every_pages = 3
+        self.f.board.set_bullpen_slots([santa])
+        sources = [self.f.render(t) for t in range(60)]
+        self.assertIn('plugin:santa', sources)
+        self.assertIn('rss:ap', sources)
+
     def test_dormant_not_in_idle_rotation(self):
         self.f.mlb_games.entries = []
         self.f.wall = stamp(26)
