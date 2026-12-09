@@ -150,3 +150,16 @@ them as data; it never imports the plugin into the configurator.
 
 The scheduler uses these optional fields only when present; existing plugins
 remain unchanged. These features require ULS Core v0.9.6 or newer.
+
+### Optional searchable multi-selection (feature branch)
+
+A string setting may declare `multi_choices` as a list of up to 30 fallback
+option strings, instead of `choices`. Its stored value is a comma-separated
+list (one or more, up to 100 values); a previous single value is still valid.
+An enabled background provider can publish dynamic labels in its normal cache
+as `"settings_choices": {"field_name": [{"value": "stable-id", "label": "Name"}]}`.
+The configurator reads bounded JSON only; it never imports or runs plugin
+code. Previously selected values remain visible even when the catalog is offline.
+Screen workers also receive scheduler `elapsed` seconds and an opaque
+`appearance` token during fair rotation, allowing persistent, per-appearance
+animation without changing host durations or priority.

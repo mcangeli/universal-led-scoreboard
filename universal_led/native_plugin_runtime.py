@@ -15,6 +15,7 @@ from .display import Framebuffer
 from .plugin_manifest import load_plugin_manifest
 from .plugin_registry import read_registry
 
+SESSION = str(time.time_ns())
 MAX_FRAME = 64 * 32 * 3
 
 
@@ -80,10 +81,10 @@ class NativePluginSlot:
         except (ValueError, OSError, KeyError, OverflowError):
             return True, False
 
-    def _context(self, *, elapsed=None):
+    def _context(self, *, elapsed=None, appearance=None):
         return json.dumps({'timezone': self.timezone,
                            'cache_path': str(self.root.parent / 'plugin-cache' / (self.plugin_id + '.json')),
-                           'elapsed': elapsed})
+                           'elapsed': elapsed, 'appearance': appearance})
 
     def refresh(self):
         """Run an opt-in provider refresh outside the frame publisher."""
@@ -93,7 +94,10 @@ class NativePluginSlot:
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15, check=True)
         return completed.returncode
 
-    def frame(self, *, live_games=False, selected=True, now=None):
+    def scheduled_frame(self, elapsed, turn):
+        return self.frame(elapsed=elapsed, appearance=SESSION + ":" + str(turn))
+
+    def frame(self, *, live_games=False, selected=True, now=None, elapsed=None, appearance=None):
         if live_games or not selected:
             return None
         from .plugin_settings_store import read_plugin_settings
@@ -106,7 +110,7 @@ class NativePluginSlot:
         self.appearance_every_pages = settings.get('appearance_every_pages', self.appearance_every_pages)
         completed = subprocess.run(
             [sys.executable, "-m", "universal_led.native_plugin_worker",
-             str(self.root), self.plugin_id, json.dumps(settings), self._context()],
+             str(self.root), self.plugin_id, json.dumps(settings), self._context(elapsed=elapsed, appearance=appearance)],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             timeout=self.timeout, check=True)
         raw = completed.stdout

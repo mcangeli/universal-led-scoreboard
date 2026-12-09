@@ -34,6 +34,28 @@ class PluginSettingsSchemaTests(unittest.TestCase):
         for key, group in expected.items():
             self.assertEqual(settings_field_group(key, {}), group)
 
+    def test_dynamic_multi_choice_preserves_legacy_value(self):
+        import json
+        import tempfile
+        from universal_led.plugin_settings_schema import cached_catalog_options
+        raw = {"fields": {
+            "display_seconds": {"type": "integer", "default": 12, "min": 1, "max": 60},
+            "park": {"type": "string", "default": "Magic Kingdom",
+                     "multi_choices": ["Magic Kingdom", "EPCOT"]}}}
+        fields = validate_settings_schema(raw)
+        self.assertEqual(validated_settings(fields, {"park": "EPCOT"})["park"], "EPCOT")
+        self.assertEqual(validated_settings(fields, {"park": "EPCOT,other-id"})["park"], "EPCOT,other-id")
+        with self.assertRaises(ManifestError):
+            validated_settings(fields, {"park": ""})
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cache.json"
+            path.write_text(json.dumps({"settings_choices": {"park": [
+                {"value": "other-id", "label": "New park"},
+                {"value": "not,valid", "label": "Bad"},
+                {"value": 123, "label": "Bad"}]}}))
+            self.assertEqual(cached_catalog_options(path, fields),
+                             {"park": [{"value": "other-id", "label": "New park"}]})
+
     def test_duration_cannot_be_omitted(self):
         with self.assertRaises(ManifestError):
             validate_settings_schema({"fields": {"speed": {"type": "number", "default": 1}}})

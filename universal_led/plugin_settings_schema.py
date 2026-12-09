@@ -25,7 +25,7 @@ def validate_settings_schema(raw):
         if (not isinstance(key, str) or not key.isidentifier()
                 or key.startswith("_") or not isinstance(spec, dict)):
             raise ManifestError("invalid plugin setting name or definition")
-        allowed = {"type", "default", "min", "max", "label", "description", "choices", "group"}
+        allowed = {"type", "default", "min", "max", "label", "description", "choices", "group", "multi_choices"}
         if set(spec) - allowed or spec.get("type") not in TYPES or "default" not in spec:
             raise ManifestError("invalid plugin setting definition")
         kind = spec["type"]
@@ -57,6 +57,13 @@ def validate_settings_schema(raw):
             choices = spec["choices"]
             if not isinstance(choices, list) or not choices or len(choices) > 30 or default not in choices:
                 raise ManifestError("invalid setting choices")
+        if "multi_choices" in spec:
+            options = spec["multi_choices"]
+            if (kind != "string" or "choices" in spec or not isinstance(options, list)
+                    or not options or len(options) > 30
+                    or any(not isinstance(v, str) or not v or "," in v or len(v) > 200 for v in options)
+                    or default not in options):
+                raise ManifestError("invalid multi-choice setting")
         fields[key] = dict(spec)
     duration = fields.get("display_seconds")
     if duration is None or duration["type"] != "integer" or duration.get("min", 0) < 1 or duration.get("max", 3601) > 3600:
@@ -118,5 +125,37 @@ def validated_settings(fields, values):
             raise ManifestError("out-of-range value for " + key)
         if "choices" in spec and value not in spec["choices"]:
             raise ManifestError("unsupported choice for " + key)
+        if "multi_choices" in spec:
+            parts = value.split(",")
+            if len(value.encode("utf-8")) > 12000 or len(parts) > 100 or any(not p.strip() or len(p) > 200 for p in parts):
+                raise ManifestError("invalid multi-choice value for " + key)
         result[key] = value
     return result
+
+
+def cached_catalog_options(path, fields):
+    """Read bounded, data-only dynamic picker labels from an opt-in plugin cache."""
+    try:
+        path = Path(path)
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 4 * 1024 * 1024:
+            return {}
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        catalogs = raw.get("settings_choices", {})
+        result = {}
+        for key, spec in fields.items():
+            if "multi_choices" not in spec:
+                continue
+            options = catalogs.get(key, [])
+            if not isinstance(options, list):
+                continue
+            result[key] = [
+                {"value": item["value"], "label": item["label"]}
+                for item in options[:1000]
+                if isinstance(item, dict)
+                and isinstance(item.get("value"), str) and 0 < len(item["value"]) <= 200
+                and "," not in item["value"]
+                and isinstance(item.get("label"), str) and 0 < len(item["label"]) <= 300
+            ]
+        return result
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}

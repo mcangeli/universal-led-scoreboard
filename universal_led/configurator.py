@@ -340,7 +340,34 @@ async function editPluginSettings(pluginId){
     const label=document.createElement('label');label.htmlFor='plugin-setting-'+key;
     const labelText=document.createElement('span');labelText.textContent=spec.label||key;
     let control;
-    if(Array.isArray(spec.choices)){
+    if(Array.isArray(spec.multi_choices)){
+     control=document.createElement('input');control.type='hidden';
+     const selected=new Set(String(data.values[key]).split(',').filter(Boolean));
+     control.value=[...selected].join(',');
+     const search=document.createElement('input');search.type='search';search.placeholder='Search options';
+     search.setAttribute('aria-label','Search '+(spec.label||key));search.id='plugin-search-'+key;
+     const options=document.createElement('div');options.style.maxHeight='16rem';options.style.overflowY='auto';
+     const choices=new Map(spec.multi_choices.map(value=>[value,value]));
+     for(const item of (spec.catalog_options||[]))choices.set(item.value,item.label);
+     for(const value of selected)if(!choices.has(value))choices.set(value,value);
+     const count=document.createElement('small');
+     function draw(){
+      options.replaceChildren();
+      for(const [value,name] of [...choices].sort((a,b)=>a[1].localeCompare(b[1]))){
+       if(!name.toLowerCase().includes(search.value.toLowerCase())&&!selected.has(value))continue;
+       const line=document.createElement('label');line.className='plugin-setting-toggle';
+       const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(value);
+       check.addEventListener('change',()=>{
+        if(check.checked){if(selected.size>=100){check.checked=false;return}selected.add(value)}
+        else {if(selected.size===1){check.checked=true;return}selected.delete(value)}
+        control.value=[...selected].join(',');count.textContent=selected.size+' selected';
+       });
+       line.append(check,document.createTextNode(name));options.appendChild(line);
+      }
+      count.textContent=selected.size+' selected';
+     }
+     search.addEventListener('input',draw);draw();field.append(search,options,count);
+    }else if(Array.isArray(spec.choices)){
      control=document.createElement('select');
      for(const choice of spec.choices){
       const option=document.createElement('option');
@@ -363,7 +390,7 @@ async function editPluginSettings(pluginId){
     inputs.set(key,control);
     if(control.type==='checkbox'){
      label.className='plugin-setting-toggle';label.append(control,labelText);field.appendChild(label);
-    }else{label.appendChild(labelText);field.append(label,control)}
+    }else{label.appendChild(labelText);if(Array.isArray(spec.multi_choices)){label.htmlFor='plugin-search-'+key;field.prepend(label);field.appendChild(control)}else field.append(label,control)}
     if(spec.description){const hint=document.createElement('small');hint.id=control.id+'-hint';hint.textContent=spec.description;control.setAttribute('aria-describedby',hint.id);field.appendChild(hint)}
     grid.appendChild(field);
    }
@@ -1874,6 +1901,10 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
                     manifest = load_plugin_manifest(package)
                     fields = {key: dict(spec, group=settings_field_group(key, spec))
                               for key, spec in fields.items()}
+                    from .plugin_settings_schema import cached_catalog_options
+                    for key, options in cached_catalog_options(
+                            root.parent / 'plugin-cache' / (plugin_id + '.json'), fields).items():
+                        fields[key]['catalog_options'] = options
                     rotation = None
                     if rotation_status is not None:
                         data = rotation_status()

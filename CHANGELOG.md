@@ -1,3 +1,8 @@
+## Unreleased — searchable plugin choices
+
+- Add opt-in searchable multi-selection backed by bounded provider catalog data.
+- Pass fair scheduler appearance identity and elapsed time to native plugin workers.
+
 # Changelog
 
 ## v0.9.7 (2026-12-07)

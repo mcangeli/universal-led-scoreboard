@@ -39,6 +39,21 @@ class NativePluginRuntimeTests(unittest.TestCase):
             slot = NativePluginSlot("swimming-fish", root)
             self.assertEqual(slot.display_seconds, 27)
 
+    def test_scheduled_frame_passes_elapsed_and_stable_appearance(self):
+        from unittest.mock import patch
+        slot = NativePluginSlot("fish")
+        with patch.object(slot, "frame") as frame:
+            slot.scheduled_frame(1.25, ("idle", 4))
+            first = frame.call_args.kwargs
+            slot.scheduled_frame(2.5, ("idle", 4))
+            second = frame.call_args.kwargs
+            slot.scheduled_frame(0, ("idle", 5))
+            third = frame.call_args.kwargs
+        self.assertEqual(first["elapsed"], 1.25)
+        self.assertEqual(first["appearance"], second["appearance"])
+        self.assertNotEqual(first["appearance"], third["appearance"])
+        self.assertEqual(json.loads(slot._context(**first))["elapsed"], 1.25)
+
     def test_fish_renders_in_subprocess(self):
         from pathlib import Path
         source = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "native-plugin"

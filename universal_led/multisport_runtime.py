@@ -365,7 +365,7 @@ class MultiSportRenderer:
             key = self._plugin_key(index, plugin)
             idle[key] = Content(
                 max(1, min(3600, getattr(plugin, 'display_seconds', self._interval))),
-                lambda elapsed, index=index, plugin=plugin: self._draw_plugin(index, plugin),
+                lambda elapsed, index=index, plugin=plugin: self._draw_plugin(index, plugin, elapsed, ("idle", self._fair.turn)),
                 cadence=max(1, int(getattr(plugin, 'appearance_every_pages', 1))))
 
     def _time_content(self, idle, directory):
@@ -463,7 +463,7 @@ class MultiSportRenderer:
         while (key := rotation.select_current(now, unavailable=unavailable)) is not None:
             index, plugin = candidates[key]
             try:
-                frame = self._draw_plugin(index, plugin)
+                frame = self._draw_plugin(index, plugin, rotation.elapsed(now), ("override", rotation.turn))
             except Exception:
                 frame = None
             if frame is not None:
@@ -473,9 +473,11 @@ class MultiSportRenderer:
             rotation.interrupt()
         return None
 
-    def _draw_plugin(self, index, plugin):
+    def _draw_plugin(self, index, plugin, elapsed=None, turn=None):
         try:
-            frame = plugin.frame(live_games=False, selected=True, now=self.clock())
+            scheduled = getattr(plugin, 'scheduled_frame', None)
+            frame = (scheduled(elapsed, turn) if callable(scheduled) and turn is not None
+                     else plugin.frame(live_games=False, selected=True, now=self.clock()))
         except Exception as exc:
             self._bullpen_error_types[index] = type(exc).__name__
             failures = self._bullpen_failures.get(index, 0) + 1
