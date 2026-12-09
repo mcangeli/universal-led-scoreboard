@@ -29,7 +29,7 @@ def update_local_plugin(package_dir, plugin_root, registry_path, source_url, com
         from .plugin_source import parse_plugin_source
         previous_repo, previous_path = parse_plugin_source(old["source"])
         proposed_repo, proposed_path = parse_plugin_source(source_url)
-        if previous_repo != proposed_repo or previous_path or not proposed_path:
+        if previous_repo != proposed_repo or (previous_path != proposed_path and (previous_path or not proposed_path)):
             from .official_plugin_catalog import read_official_catalog
             approved = next((item for item in read_official_catalog()
                              if item["id"] == manifest.plugin_id and item["source"] == source_url), None)

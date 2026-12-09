@@ -29,7 +29,7 @@ def update_reviewed_github_plugin(source: str, commit: str, plugin_id: str,
         raise ManifestError("installed plugin source changed since review")
     if old_source != source:
         previous_repo, previous_path = parse_plugin_source(old_source)
-        if previous_repo != canonical or previous_path or not subpath:
+        if previous_repo != canonical or (previous_path != subpath and (previous_path or not subpath)):
             # Cross-repository migration is only allowed to the official
             # catalog entry for this exact installed plugin ID.
             from .official_plugin_catalog import read_official_catalog

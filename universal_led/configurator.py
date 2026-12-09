@@ -165,7 +165,8 @@ let reviewedGithubPlugin=null;
 let reviewedGithubUpdate=null;
 async function reviewInstalledPlugin(plugin){
  const target=document.getElementById('plugin-github-review');
- reviewedGithubUpdate=null;
+ reviewedGithubUpdate=null;reviewedGithubPlugin=null;
+ document.getElementById('plugin-github-install').hidden=true;
  document.getElementById('plugin-github-update').hidden=true;
  target.textContent='Checking '+plugin.name+' for updates…';
  try{
@@ -228,13 +229,27 @@ async function installBundledHelloWorld(){
 async function reviewGithubPlugin(){
  const target=document.getElementById('plugin-github-review');
  const source=document.getElementById('plugin-github-url').value.trim();
- reviewedGithubPlugin=null;
+ reviewedGithubPlugin=null;reviewedGithubUpdate=null;
+ document.getElementById('plugin-github-update').hidden=true;
  document.getElementById('plugin-github-install').hidden=true;
  target.textContent='Reviewing repository…';
  try{
   const response=await fetch('/api/plugins/github/review',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Configurator-Token':token},body:JSON.stringify({source})});
   const result=await response.json();
   if(!response.ok)throw new Error(result.error||'HTTP '+response.status);
+  const inventoryResponse=await fetch('/api/plugins/inventory',{credentials:'same-origin',cache:'no-store'});
+  if(!inventoryResponse.ok)throw new Error('Unable to verify installed plugins');
+  const inventory=await inventoryResponse.json();
+  const installed=(inventory.plugins||[]).find(plugin=>plugin.id===result.id);
+  if(installed){
+   if(installed.commit.toLowerCase()===result.commit.toLowerCase()){
+    target.textContent=installed.name+' is already at the reviewed commit.';return;
+   }
+   reviewedGithubUpdate={...result,previousSource:installed.source};
+   target.textContent=['Update available: '+result.name,'Installed version: '+installed.version,'Reviewed version: '+result.version,'Installed commit: '+installed.commit,'Proposed commit: '+result.commit,'Current source: '+installed.source,'Reviewed source: '+result.source,'Enabled state and saved settings will be preserved.'].join('\\n');
+   document.getElementById('plugin-github-update').hidden=false;
+   return;
+  }
   reviewedGithubPlugin=result;
   document.getElementById('plugin-github-install').hidden=false;
   target.textContent=[result.name+' v'+result.version,result.description||'', 'ID: '+result.id,'Capabilities: '+result.capabilities.join(', '),'Source: '+result.source,'Pinned commit: '+result.commit,'Not installed. Review only.'].join('\\n');
@@ -481,7 +496,7 @@ async function loadPluginInventory(refreshCatalog=false){
       if(official){
        const installedRepo=plugin.source.split('/tree/')[0].replace(/\\/$/,'');
        const officialRepo=official.source.split('/tree/')[0].replace(/\\/$/,'');
-       if(installedRepo===officialRepo)source=official.source;
+       if(installedRepo===officialRepo&&!plugin.source.includes('/tree/'))source=official.source;
       }
       reviewInstalledPlugin({...plugin,installedSource:plugin.source,source});
      });

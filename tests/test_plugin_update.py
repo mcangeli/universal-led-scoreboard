@@ -56,6 +56,32 @@ class PluginUpdateTests(unittest.TestCase):
         self.assertEqual(record["source"], legacy)
         self.assertEqual((self.root / "demo-plugin" / "demo.py").read_text(), "new")
 
+    def test_reviewed_branch_switch_preserves_settings_and_state(self):
+        from universal_led.plugin_github_update import update_reviewed_github_plugin
+        import shutil
+        main = SOURCE + "/tree/main/plugins/demo-plugin"
+        branch = SOURCE + "/tree/feature/test/plugins/demo-plugin"
+        self.write_package("1.1.0", "main")
+        update_local_plugin(self.package, self.root, self.registry, main, SECOND)
+        set_plugin_enabled(self.registry, "demo-plugin", True)
+        settings = self.base / "plugin-settings"
+        settings.mkdir()
+        saved = settings / "demo-plugin.json"
+        saved.write_text('{"display_seconds": 22}')
+        self.write_package("1.2.0", "branch")
+        def download(repo, commit, destination):
+            shutil.copytree(self.package, destination / "plugins" / "demo-plugin")
+            return destination
+        with patch("universal_led.plugin_github_update.download_github_plugin", side_effect=download):
+            record = update_reviewed_github_plugin(branch, "c" * 40, "demo-plugin",
+                                                   self.root, self.registry, previous_source=main)
+        self.assertTrue(record["enabled"])
+        self.assertEqual(record["source"], branch)
+        self.assertEqual(saved.read_text(), '{"display_seconds": 22}')
+        with self.assertRaises(ManifestError):
+            update_local_plugin(self.package, self.root, self.registry,
+                                SOURCE + "/tree/main/plugins/other", "d" * 40)
+
     def test_legacy_source_cannot_migrate_to_other_repo(self):
         self.write_package("1.1.0", "new")
         with self.assertRaises(ManifestError):

@@ -21,6 +21,14 @@ class PluginManagerLayoutTests(unittest.TestCase):
         self.assertNotIn('Plugin management preview only.', HTML)
         self.assertNotIn('Enabling does not yet add a plugin to live rotation.', HTML)
 
+    def test_custom_review_offers_update_for_installed_identity(self):
+        review = HTML.split('async function reviewGithubPlugin(){', 1)[1].split('async function removePlugin', 1)[0]
+        self.assertIn('find(plugin=>plugin.id===result.id)', review)
+        self.assertIn('previousSource:installed.source', review)
+        self.assertLess(review.index("plugin-github-update').hidden=false"),
+                        review.index('reviewedGithubPlugin=result'))
+        self.assertIn("&&!plugin.source.includes('/tree/')", HTML)
+
     def test_full_width_grouped_settings_editor(self):
         self.assertLess(HTML.index('id="plugin-settings-editor"'), HTML.index('<h3>Installed plugins</h3>'))
         for marker in ('plugin-settings-grid', 'plugin-settings-group', "spec.group||'Plugin options'",
