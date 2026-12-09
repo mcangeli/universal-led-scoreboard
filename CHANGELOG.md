@@ -1,9 +1,13 @@
-## Unreleased — searchable plugin choices
-
-- Add opt-in searchable multi-selection backed by bounded provider catalog data.
-- Pass fair scheduler appearance identity and elapsed time to native plugin workers.
-
 # Changelog
+
+## v0.9.8 (2026-12-09)
+
+- Searchable multi-selection for native plugin settings, backed by bounded provider catalog data.
+- Scheduler appearance identity and elapsed time for independent native plugin animations.
+- GitHub review recognizes installed plugin IDs and offers an in-place update, including reviewed branch changes in the same plugin directory.
+- Theme Park Wait Times v0.3.1 supports worldwide parks, multi-park rotation, independent park and attraction marquees, and stationary wait times.
+
+Validation: 1,931 core tests (15 expected skips, no failures), six theme park/catalog tests passed. The operator validated multi-park selection, rotation, both scrolling names, static waits and plugin updates on the development Pi. Physical live-sports interruption and resumption remain pending; automated priority regressions passed.
 
 ## v0.9.7 (2026-12-07)
 

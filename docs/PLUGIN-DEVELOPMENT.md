@@ -151,7 +151,7 @@ them as data; it never imports the plugin into the configurator.
 The scheduler uses these optional fields only when present; existing plugins
 remain unchanged. These features require ULS Core v0.9.6 or newer.
 
-### Optional searchable multi-selection (feature branch)
+### Optional searchable multi-selection (v0.9.8+)
 
 A string setting may declare `multi_choices` as a list of up to 30 fallback
 option strings, instead of `choices`. Its stored value is a comma-separated
