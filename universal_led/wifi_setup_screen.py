@@ -1,4 +1,4 @@
-"""Case-sensitive, paged 64x32 setup screens (physical matrix only)."""
+"""Case-sensitive, paged 64x32 setup screens and safe diagnostic previews."""
 from .display import FONT, Framebuffer
 from .mlb_classic import small
 
@@ -70,7 +70,7 @@ def pages(status):
     return result
 
 
-def render_setup(status, elapsed):
+def render_setup(status, elapsed, *, password_hidden=False):
     screens = pages(status)
     index = int(max(0, elapsed) // PAGE_SECONDS) % len(screens)
     label, first, second = screens[index]
@@ -84,7 +84,7 @@ def render_setup(status, elapsed):
             _label(frame, first, 10, CYAN)
             _label(frame, 'PORT ' + second, 18, CYAN)
     elif not first:
-        _label(frame, 'UNAVAILABLE', 12, CYAN)
+        _label(frame, 'HIDDEN' if password_hidden else 'UNAVAILABLE', 12, CYAN)
     else:
         _credential(frame, first, 9)
         if second:
@@ -118,3 +118,29 @@ class SetupDisplay:
     @property
     def active(self):
         return self.identity is not None
+
+
+def preview_payload(*, active=False):
+    """Render exact LED pixels, never read the physical password snapshot."""
+    from .wifi_setup_status import SetupStatus, probe
+    from .web_preview import frame_payload
+
+    if active:
+        status = probe(include_password=False)
+        if status is None:
+            return {'mode': 'active', 'available': False, 'pages': []}
+        # Defense in depth: even if probing were changed later, do not render
+        # any real PSK in an HTTP payload.
+        status = SetupStatus(status.ssid, '', status.address, status.observed_at)
+    else:
+        status = SetupStatus('ULS-Demo-Setup', 'Sample-Only_AbC12345-Test4567', '10.42.0.1', 0)
+    return {
+        'mode': 'active' if active else 'demo',
+        'available': True,
+        'page_seconds': PAGE_SECONDS,
+        'pages': [
+            {'label': label, 'frame': frame_payload(render_setup(
+                status, index * PAGE_SECONDS, password_hidden=active))}
+            for index, (label, _, _) in enumerate(pages(status))
+        ],
+    }

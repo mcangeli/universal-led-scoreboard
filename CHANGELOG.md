@@ -2,6 +2,7 @@
 
 ## v0.9.9 (unreleased)
 
+- Configurator recovery preview simulates numbered 64×32 setup screens without hardware or network changes; an active-hotspot preview shows the actual SSID and IP with its password hidden.
 - Physical 64×32 Wi-Fi recovery pages display the active setup hotspot's actual SSID, case-sensitive password and local configurator IP/port; long credentials use numbered pages. Credentials are excluded from the public board preview and normal framebuffer.
 - Standard installation and updates enable the existing conservative hotspot recovery timer and private display status timer. Connected Ethernet, client Wi-Fi, active AP sessions and pending rollbacks are preserved.
 - Successful Wi-Fi switches from the recovery AP verify the target client and local IPv4 address before canceling rollback, without relying on the phone remaining connected to the hotspot.

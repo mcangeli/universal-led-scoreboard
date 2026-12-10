@@ -32,7 +32,7 @@ class PublicBoardTests(unittest.TestCase):
                             data = json.load(response)
                             self.assertEqual((data["width"], data["height"]), (64, 32))
                             self.assertEqual(len(data["pixels"]), 64 * 32)
-                        for path in ("/api/settings", "/api/config", "/api/matrix-settings"):
+                        for path in ("/api/settings", "/api/config", "/api/matrix-settings", "/api/wifi/setup-preview", "/api/wifi/setup-preview/active"):
                             with self.assertRaises(HTTPError) as error:
                                 urlopen(base + path, timeout=3)
                             self.assertEqual(error.exception.code, 401)

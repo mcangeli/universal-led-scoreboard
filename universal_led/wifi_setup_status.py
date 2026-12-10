@@ -25,8 +25,12 @@ class SetupStatus:
     observed_at: float
 
 
-def probe(*, run=subprocess.run, clock=time.monotonic):
-    """Read only the dedicated active AP, never a saved client credential."""
+def probe(*, run=subprocess.run, clock=time.monotonic, include_password=True):
+    """Read only the dedicated active AP, never a saved client credential.
+
+    Browser diagnostics call with include_password=False and never request
+    NetworkManager secrets or open the private snapshot.
+    """
     def nm(*args):
         try:
             result = run(['nmcli', '--terse', *args],
@@ -62,9 +66,11 @@ def probe(*, run=subprocess.run, clock=time.monotonic):
         address = str(ipaddress.IPv4Interface(addresses.splitlines()[0]).ip)
     except ValueError:
         return None
-    password = nm('--escape', 'no', '--show-secrets', '-g', '802-11-wireless-security.psk', *by_uuid)
-    if password is None or not 8 <= len(password) <= 63 or not password.isascii() or not password.isprintable():
-        password = ''
+    password = ''
+    if include_password:
+        password = nm('--escape', 'no', '--show-secrets', '-g', '802-11-wireless-security.psk', *by_uuid)
+        if password is None or not 8 <= len(password) <= 63 or not password.isascii() or not password.isprintable():
+            password = ''
     # A Wi-Fi switch during the probe must not leave credentials on the screen.
     if active() != selected:
         return None

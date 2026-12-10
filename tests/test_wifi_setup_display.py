@@ -46,6 +46,14 @@ class SetupStatusTests(unittest.TestCase):
             self.assertIsNone(probe(run=run))
             self.assertFalse(any('--show-secrets' in a for a in calls))
 
+    def test_unprivileged_live_preview_probe_never_queries_password(self):
+        run, calls = self.fake()
+        status = probe(run=run, include_password=False)
+        self.assertEqual(status.password, '')
+        self.assertEqual(status.address, '10.42.7.1')
+        self.assertFalse(any('--show-secrets' in a for a in calls))
+        self.assertFalse(any('802-11-wireless-security.psk' in a for a in calls))
+
     def test_ap_disappears_during_probe(self):
         run, _ = self.fake(lose=True)
         self.assertIsNone(probe(run=run))

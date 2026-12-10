@@ -130,3 +130,12 @@ For troubleshooting, check `systemctl status universal-led-wifi-maintain.timer u
 Release-specific validation and limitations are recorded in the [changelog](../CHANGELOG.md) and [v0.8.0 checklist](V080-RELEASE-CHECKLIST.md). The default installer branch is `main`; use `--branch` only for deliberate development testing.
 
 The Dashboard maintenance section provides portable configuration backup export and selective import. Archives can be moved between Pi 3 and Pi 5, and export filenames include the source hostname. Imports create a recovery snapshot and require scoreboard services to restart before restored settings are loaded. Hardware configuration, Wi-Fi credentials and administrator credentials are excluded; a portable archive is **not** a complete device image or a software rollback. Protect archives that contain site-specific configuration.
+
+
+### Test Wi-Fi recovery without a physical matrix
+
+In the configurator, open **Wi-Fi & Hotspot → Recovery Screen Preview**. Choose **Simulate Recovery Display** to cycle through exactly the same renderer with fictional mixed-case, multi-page credentials; no network state is changed. Pause or move between pages to inspect the pixels.
+
+When testing the actual hotspot, choose **Preview Active Hotspot** after signing in over the hotspot (or via an existing Ethernet management connection). It renders the observed SSID and IP, but replaces the password with HIDDEN. It never asks NetworkManager for secrets or reads the private snapshot. Use the already-known hotspot password, or retrieve it from NetworkManager in a private local terminal with `sudo nmcli --show-secrets -g 802-11-wireless-security.psk connection show Universal-LED-Setup`. Avoid logging or sharing that output.
+
+The preview verifies the renderer and observed AP details. A physical board is still needed to verify the LED driver's access to the private snapshot and actual output.
