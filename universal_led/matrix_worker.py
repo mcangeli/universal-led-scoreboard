@@ -1,9 +1,11 @@
 """Read-only physical matrix worker; never handles web authentication."""
 from __future__ import annotations
 import argparse
+from datetime import datetime, timezone
 from pathlib import Path
 import signal
 import time
+from .brightness_schedule import BrightnessController
 from .display import splash
 from .frame_bridge import read_frame
 from .matrix_output import create_matrix, draw_frame
@@ -40,7 +42,9 @@ def main():
         mapping, brightness, slowdown, interval = (
             args.mapping, args.brightness, args.gpio_slowdown, args.interval
         )
-    matrix = create_matrix(gpio_mapping=mapping, brightness=brightness,
+    dimming = BrightnessController(brightness, settings["brightness_schedule"],
+                                   datetime.now(timezone.utc))
+    matrix = create_matrix(gpio_mapping=mapping, brightness=dimming.current,
                            gpio_slowdown=slowdown)
     running = True
     def stop(_signal, _frame):
@@ -51,32 +55,44 @@ def main():
     canvas = matrix.CreateFrameCanvas()
     last_mtime = None
     setup = SetupDisplay()
+    last_frame = splash(matrix.width, matrix.height)
+    def draw(frame):
+        nonlocal canvas, last_frame
+        canvas = draw_frame(matrix, frame, canvas=canvas)
+        last_frame = frame
+    def check_brightness():
+        if dimming.update(matrix, datetime.now(timezone.utc)):
+            # The driver encodes brightness when pixels are drawn. Redraw even
+            # if the source frame (including a setup page) has not changed.
+            draw(last_frame)
     try:
         # Fixed startup splash on every physical worker start, independent of feeds.
-        canvas = draw_frame(matrix, splash(matrix.width, matrix.height), canvas=canvas)
+        draw(last_frame)
         deadline = time.monotonic() + 30.0
         while running and time.monotonic() < deadline:
+            check_brightness()
             time.sleep(min(0.2, max(0.0, deadline - time.monotonic())))
         if not running:
             return
         while running:
+            check_brightness()
             try:
                 # Recovery credentials must never pass through the shared
                 # PPM or public browser preview. Read the private local snapshot.
                 override, resumed = setup.update(read_status(), time.monotonic())
                 if override is not None:
-                    canvas = draw_frame(matrix, override, canvas=canvas)
+                    draw(override)
                 if setup.active:
                     time.sleep(interval)
                     continue
                 if resumed:
                     last_mtime = None
                     # Clear credentials immediately, even if no normal frame exists.
-                    canvas = draw_frame(matrix, splash(matrix.width, matrix.height), canvas=canvas)
+                    draw(splash(matrix.width, matrix.height))
                 stat = args.frame_file.stat()
                 if stat.st_mtime_ns != last_mtime:
                     frame = read_frame(args.frame_file)
-                    canvas = draw_frame(matrix, frame, canvas=canvas)
+                    draw(frame)
                     last_mtime = stat.st_mtime_ns
             except (FileNotFoundError, ValueError, OSError) as exc:
                 print(f"Frame unavailable: {exc}", flush=True) if last_mtime is None else None

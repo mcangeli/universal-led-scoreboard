@@ -2,13 +2,16 @@
 
 ## v0.9.9 (unreleased)
 
+- Automatic matrix dimming: optional local fixed-time or sunset-to-sunrise schedules, with configurable night brightness. Solar mode resolves the saved Weather ZIP/location once and evaluates locally, even offline. The matrix redraws at transitions without restarting or interrupting rotation.
+- Configurator brightness preview evaluates proposed settings at the current or an arbitrary local date/time without affecting GPIO or persisted settings.
+
 - Configurator recovery preview simulates numbered 64×32 setup screens without hardware or network changes; an active-hotspot preview shows the actual SSID and IP with its password hidden.
 - Physical 64×32 Wi-Fi recovery pages display the active setup hotspot's actual SSID, case-sensitive password and local configurator IP/port; long credentials use numbered pages. Credentials are excluded from the public board preview and normal framebuffer.
 - Standard installation and updates enable the existing conservative hotspot recovery timer and private display status timer. Connected Ethernet, client Wi-Fi, active AP sessions and pending rollbacks are preserved.
 - Successful Wi-Fi switches from the recovery AP verify the target client and local IPv4 address before canceling rollback, without relying on the phone remaining connected to the hotspot.
 - Wi-Fi settings now report configured/active hotspot state and prevent changing the AP password during a setup session.
 
-Physical Raspberry Pi hotspot validation pending.
+Physical Raspberry Pi hotspot and brightness-transition validation pending.
 
 ## v0.9.8 (2026-12-09)
 

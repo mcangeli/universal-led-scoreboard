@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from .brightness_schedule import DEFAULT_SCHEDULE, validate_schedule
 
 DEFAULTS = {
     "enabled": True,
@@ -13,6 +14,7 @@ DEFAULTS = {
     "brightness": 40,
     "gpio_slowdown": 4,
     "interval": 0.2,
+    "brightness_schedule": DEFAULT_SCHEDULE.copy(),
 }
 ALLOWED_MAPPINGS = ("regular", "adafruit-hat", "adafruit-hat-pwm", "compute-module")
 
@@ -36,13 +38,14 @@ def validate_matrix_settings(value):
     interval = result["interval"]
     if type(interval) not in (int, float) or not 0.05 <= interval <= 10:
         raise ValueError("interval must be between 0.05 and 10 seconds")
+    result["brightness_schedule"] = validate_schedule(result["brightness_schedule"], result["brightness"])
     return result
 
 
 def load_matrix_settings(path):
     path = Path(path)
     if not path.exists():
-        return dict(DEFAULTS)
+        return validate_matrix_settings({})
     return validate_matrix_settings(json.loads(path.read_text(encoding="utf-8")))
 
 

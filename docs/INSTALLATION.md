@@ -139,3 +139,16 @@ In the configurator, open **Wi-Fi & Hotspot → Recovery Screen Preview**. Choos
 When testing the actual hotspot, choose **Preview Active Hotspot** after signing in over the hotspot (or via an existing Ethernet management connection). It renders the observed SSID and IP, but replaces the password with HIDDEN. It never asks NetworkManager for secrets or reads the private snapshot. Use the already-known hotspot password, or retrieve it from NetworkManager in a private local terminal with `sudo nmcli --show-secrets -g 802-11-wireless-security.psk connection show Universal-LED-Setup`. Avoid logging or sharing that output.
 
 The preview verifies the renderer and observed AP details. A physical board is still needed to verify the LED driver's access to the private snapshot and actual output.
+
+
+### Automatic matrix dimming
+
+Open **Matrix Settings → Automatic Dimming**. Existing installations remain unchanged until a schedule is enabled, saved and applied.
+
+- **Off:** the normal brightness is used around the clock.
+- **Fixed times:** select the local dim and restore times and time zone. Overnight windows cross midnight; a dim time of 22:00 and restore time of 07:00 means dimming from 10 PM until 7 AM. Daylight-saving time follows the selected IANA zone.
+- **Sunset to sunrise:** uses the ZIP code or city already saved in **Display → Time & Weather** (even if the weather screen is disabled). No coordinate entry is needed. The first save or preview resolves the location through the existing Open-Meteo geocoder; confirm the returned city/region. The saved coordinates and zone allow offline solar calculations thereafter, including polar day/night. If the weather location changes, save and apply Matrix Settings again to refresh the schedule.
+
+The existing normal brightness is the daytime level. Choose a night level between 1% and the normal level (for example 40% day and 10% night). A schedule never stops the matrix or changes sports, alerts, plugins, weather or Wi-Fi recovery rotation. Save Matrix Settings and Apply Saved Settings once on physical installations; subsequent transitions use the driver's runtime brightness control, including redrawing an unchanged frame, and do not restart the service.
+
+For development or emulator-only systems, choose **Preview Brightness**, optionally with a test date/time. This reports the computed day/night phase, local time and brightness based on the form, without saving or touching physical hardware. It does not simulate the panel's actual luminosity. A real panel is needed to validate physical dimming.
