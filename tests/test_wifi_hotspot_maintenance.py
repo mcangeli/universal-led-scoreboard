@@ -6,12 +6,12 @@ from universal_led.wifi_hotspot_maintenance import maintain
 from universal_led.wifi_diagnostics import _split_nmcli
 
 class HotspotMaintenanceTests(unittest.TestCase):
-    def fake(self, state='disconnected', connection='--', saved='', success=False):
+    def fake(self, state='disconnected', connection='--', saved='', success=False, wired=False):
         calls = []
         def run(args, **kw):
             calls.append(args)
             if args[-2:] == ['device', 'status']:
-                out = 'wlan0:wifi:' + state + ':' + connection + '\neth0:ethernet:connected:Wired\n'
+                out = 'wlan0:wifi:' + state + ':' + connection + '\neth0:ethernet:' + ('connected:Wired' if wired else 'disconnected:--') + '\n'
             elif args[-2:] == ['connection', 'show']:
                 out = saved
             elif '802-11-wireless.mode' in args:
@@ -37,6 +37,16 @@ class HotspotMaintenanceTests(unittest.TestCase):
         run, calls = self.fake(success=True)
         self.assertEqual(maintain(run=run, pending=Path('/nonexistent')), 'hotspot_started')
         self.assertTrue(any('Universal-LED-Setup' in a and 'up' in a for a in calls))
+
+    def test_wired_connection_prevents_fallback(self):
+        run, calls = self.fake(wired=True)
+        self.assertEqual(maintain(run=run, pending=Path('/nonexistent')), 'wired_connected')
+        self.assertFalse(any('up' in a for a in calls))
+
+    def test_client_activation_in_progress_is_not_interrupted(self):
+        run, calls = self.fake(state='connecting (getting IP configuration)')
+        self.assertEqual(maintain(run=run, pending=Path('/nonexistent')), 'wifi_not_ready')
+        self.assertFalse(any('up' in a for a in calls))
 
     def test_rollback_blocks_network_changes(self):
         with TemporaryDirectory() as folder:

@@ -39,8 +39,11 @@ def wifi_status():
             continue
         devices.append({'device':parts[0],'state':parts[2],
                         'connection':':'.join(parts[3:]) if parts[2]=='connected' else ''})
-    # Do not infer AP mode from connection names; hotspot provisioning is not installed.
+    # Verify the provisioned AP mode without accessing saved secrets.
+    mode=_nmcli('--get-values','802-11-wireless.mode','connection','show','Universal-LED-Setup')
+    configured=mode is not None and mode.strip()=='ap'
+    hotspot=configured and any(d['connection']=='Universal-LED-Setup' for d in devices)
     connected=any(d['state']=='connected' for d in devices)
     return {'available':True,'state':state.strip().splitlines()[-1] if state.strip() else 'unknown',
-            'devices':devices,'connected':connected,'hotspot_active':None,
-            'setup':'not enabled'}
+            'devices':devices,'connected':connected,'hotspot_active':hotspot,
+            'setup':'enabled' if configured else 'not enabled'}

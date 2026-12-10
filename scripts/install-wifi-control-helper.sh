@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEST=/usr/local/libexec/universal-led-wifi-python
 install -d -o root -g root -m 0755 "$DEST/universal_led"
 # Install only the privileged bridge and its recovery dependencies, root-owned.
-for name in wifi_privileged_bridge wifi_recovery_scheduler wifi_recovery_confirmation wifi_recovery_cancellation wifi_recovery wifi_recovery_safe_file; do
+for name in wifi_privileged_bridge wifi_control_lock wifi_recovery_scheduler wifi_recovery_confirmation wifi_recovery_cancellation wifi_recovery wifi_recovery_safe_file; do
   install -o root -g root -m 0644 "$ROOT/universal_led/$name.py" "$DEST/universal_led/$name.py"
 done
 printf '' > "$DEST/universal_led/__init__.py"

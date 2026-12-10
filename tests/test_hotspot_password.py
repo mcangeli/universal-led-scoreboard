@@ -23,7 +23,17 @@ class HotspotPasswordTests(unittest.TestCase):
         self.assertTrue(result['ok'])
         self.assertNotIn('ReadablePass24',str(result))
         self.assertNotIn('ReadablePass24',str([args for args,_ in calls]))
-        self.assertIn('ReadablePass24',calls[1][1]['input'])
+        self.assertIn('ReadablePass24',calls[2][1]['input'])
+    def test_active_hotspot_password_change_is_rejected(self):
+        calls = []
+        def run(args, **kwargs):
+            calls.append(args)
+            return SimpleNamespace(returncode=0, stdout='Universal-LED-Setup\n' if '--active' in args else 'ap\n')
+        with patch('universal_led.wifi_privileged_bridge.os.geteuid', return_value=0):
+            with self.assertRaisesRegex(ValueError, 'leaving setup mode'):
+                execute({'action':'hotspot_password','password':'ReadablePass24'}, run=run)
+        self.assertFalse(any('edit' in call for call in calls))
+
     def test_missing_profile_fails_closed(self):
         def fake_run(args,**kwargs):
             return SimpleNamespace(returncode=10,stdout='')

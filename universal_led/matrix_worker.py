@@ -8,6 +8,8 @@ from .display import splash
 from .frame_bridge import read_frame
 from .matrix_output import create_matrix, draw_frame
 from .matrix_settings import load_matrix_settings
+from .wifi_setup_screen import SetupDisplay
+from .wifi_setup_status import read_status
 
 def main():
     parser = argparse.ArgumentParser(description="Physical 64x32 scoreboard worker")
@@ -48,6 +50,7 @@ def main():
     signal.signal(signal.SIGINT, stop)
     canvas = matrix.CreateFrameCanvas()
     last_mtime = None
+    setup = SetupDisplay()
     try:
         # Fixed startup splash on every physical worker start, independent of feeds.
         canvas = draw_frame(matrix, splash(matrix.width, matrix.height), canvas=canvas)
@@ -58,6 +61,18 @@ def main():
             return
         while running:
             try:
+                # Recovery credentials must never pass through the shared
+                # PPM or public browser preview. Read the private local snapshot.
+                override, resumed = setup.update(read_status(), time.monotonic())
+                if override is not None:
+                    canvas = draw_frame(matrix, override, canvas=canvas)
+                if setup.active:
+                    time.sleep(interval)
+                    continue
+                if resumed:
+                    last_mtime = None
+                    # Clear credentials immediately, even if no normal frame exists.
+                    canvas = draw_frame(matrix, splash(matrix.width, matrix.height), canvas=canvas)
                 stat = args.frame_file.stat()
                 if stat.st_mtime_ns != last_mtime:
                     frame = read_frame(args.frame_file)

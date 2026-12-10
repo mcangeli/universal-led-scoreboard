@@ -9,7 +9,7 @@ class Preview20WifiTests(unittest.TestCase):
             self.assertFalse(wifi_status()['available'])
     def test_only_wifi_devices_and_no_password(self):
         with patch('universal_led.wifi_diagnostics._nmcli',
-                   side_effect=['enabled\n','eth0:ethernet:connected:LAN\nwlan0:wifi:connected:Home\n']):
+                   side_effect=['enabled\n','eth0:ethernet:connected:LAN\nwlan0:wifi:connected:Home\n', 'ap\n']):
             result=wifi_status()
         self.assertEqual(result['devices'],[{'device':'wlan0','state':'connected','connection':'Home'}])
         self.assertNotIn('password',str(result).lower())

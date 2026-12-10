@@ -103,7 +103,7 @@ Open the dashboard, sign in, check **System → Software Updates**, and confirm 
 
 ## Recovery hotspot provisioning
 
-The system installer provisions a dedicated NetworkManager access-point profile named `Universal-LED-Setup` and generates a unique 32-character-ish password in `/etc/uls/secrets/hotspot-password` (root-only, mode 0600). The profile is **disabled by default** and cannot unexpectedly interrupt an existing network connection. To retrieve the initial password locally:
+The system installer provisions a dedicated NetworkManager access-point profile named `Universal-LED-Setup` and generates a unique 32-character-ish password in `/etc/uls/secrets/hotspot-password` (root-only, mode 0600). The profile does not autoconnect. The installed recovery timer checks after 90 seconds at boot and then every two minutes; it leaves connected Wi-Fi, connected Ethernet, an active hotspot, and in-progress configuration alone. If Wi-Fi is disconnected, it tries saved client profiles before activating the dedicated hotspot. To retrieve the initial password locally:
 
 ```bash
 sudo cat /etc/uls/secrets/hotspot-password
@@ -111,7 +111,19 @@ sudo cat /etc/uls/secrets/hotspot-password
 
 The dashboard's Wi-Fi settings use a separate root-owned, narrowly scoped control helper to change the AP password. Changing it in the dashboard updates NetworkManager, not the original one-time installation secret; the initial password file should not be treated as authoritative after a change. Never include hotspot passwords in support logs.
 
-**Not yet guaranteed:** automatic activation when all saved networks fail. That requires verified recovery scheduling and explicit safeguards against disconnecting the Pi. Do not claim unattended hotspot fallback until its service is implemented and tested.
+### Setup from the physical display
+
+When the dedicated recovery AP is active, the physical 64×32 board interrupts normal content and repeats numbered five-second pages:
+
+1. Join the displayed Wi-Fi SSID (normally `Universal-LED-Setup`).
+2. Enter the exact displayed hotspot password, respecting case. Long values are split into rows and numbered pages; read left to right, then top to bottom, with no added spaces. An open-box symbol denotes a literal space.
+3. Open the displayed IP address and port in a browser (for example, `http://10.42.0.1:8080/`). Stay connected to the hotspot even if the phone says it has no internet.
+4. Sign in with the existing configurator administrator password, open Wi-Fi & Hotspot, scan, and choose your network. The board verifies the new local connection before canceling rollback; the phone may disconnect from the hotspot as expected. Rejoin the new network to access the dashboard. If the connection cannot be verified, rollback retains the previous hotspot.
+5. Normal physical rotation resumes after the AP stops. The private snapshot is refreshed every five seconds and expires after 30 seconds if probing stops. A normal LAN connection without internet does not activate the AP.
+
+The board reads the current AP password from NetworkManager, not the original provisioning file. Hotspot password changes must be made with the AP inactive. Credentials appear only on the physical matrix, not in the public browser preview, web API, normal PPM framebuffer, or logs. The root-owned snapshot is accessible to the matrix driver's local daemon group, not the ULS web account.
+
+For troubleshooting, check `systemctl status universal-led-wifi-maintain.timer universal-led-wifi-display.timer` over Ethernet or locally. Do not copy the private runtime snapshot into a support log. Physical hotspot activation, Wi-Fi scanning from AP mode, and the LED driver's permissions still require Raspberry Pi acceptance testing.
 
 ## Portable backup
 

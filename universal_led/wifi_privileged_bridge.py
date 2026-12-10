@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Narrow privileged NetworkManager bridge. JSON via stdin; never argv secrets."""
+import ipaddress
 import json
 import os
 import re
@@ -57,6 +58,11 @@ def execute(data, *, run=command):
         profile = run(['nmcli', '-g', '802-11-wireless.mode', 'connection', 'show', 'Universal-LED-Setup'])
         if profile.returncode != 0 or profile.stdout.strip() != 'ap':
             raise ValueError('Universal-LED-Setup hotspot profile is missing')
+        # The saved PSK is the physical setup display's source of truth.
+        # Do not change it while clients are using the currently applied PSK.
+        active = run(['nmcli', '-g', 'NAME', 'connection', 'show', '--active'])
+        if active.returncode != 0 or 'Universal-LED-Setup' in active.stdout.splitlines():
+            raise ValueError('Change the hotspot password after leaving setup mode')
         # Interactive editor receives commands over stdin, keeping the secret
         # out of process arguments. Quote through the nmcli editor parser.
         if any(c in password for c in ('\\\\', '"', "'", '\\n', '\\r')):
@@ -109,6 +115,30 @@ def execute(data, *, run=command):
         ok = result.returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         ok = False
+    # A phone connected to the recovery AP loses its HTTP route as soon as
+    # the board joins the new network. Only in that case, verify the actual
+    # local client connection and cancel rollback without browser confirmation.
+    if ok and previous == 'Universal-LED-Setup':
+        try:
+            active = run(['nmcli', '--escape', 'no', '-g', 'GENERAL.CONNECTION,IP4.ADDRESS',
+                          'device', 'show', interface])
+            values = active.stdout.splitlines()
+            if active.returncode == 0 and len(values) >= 2 and values[0] not in ('', '--', previous):
+                details = run(['nmcli', '--escape', 'no', '-g',
+                               '802-11-wireless.mode,802-11-wireless.ssid',
+                               'connection', 'show', 'id', values[0]])
+                if (details.returncode == 0
+                        and details.stdout.splitlines() == ['infrastructure', ssid]
+                        and not ipaddress.IPv4Interface(values[1]).ip.is_link_local
+                        and not ipaddress.IPv4Interface(values[1]).ip.is_unspecified):
+                    from universal_led.wifi_recovery_confirmation import confirm_recovery
+                    confirmed = confirm_recovery(token)
+                    if confirmed.get('confirmed'):
+                        return {'ok': True, 'confirmed': True, 'token': token,
+                                'confirmation_required': False,
+                                'message': 'Connection verified on the local network'}
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass  # The independently armed rollback remains authoritative.
     return {'ok': ok, 'token': token, 'confirmation_required': True,
             'message': 'Connection requested' if ok else 'Connection failed; rollback remains armed'}
 
@@ -121,7 +151,12 @@ def main():
         if len(raw) > 4096:
             raise ValueError('Request too large')
         data = json.loads(raw)
-        print(json.dumps(execute(data)))
+        from universal_led.wifi_control_lock import control_lock
+        try:
+            with control_lock():
+                print(json.dumps(execute(data)))
+        except BlockingIOError:
+            raise ValueError('Wi-Fi recovery is in progress; retry shortly')
     except (ValueError, PermissionError, OSError, RuntimeError) as exc:
         print(json.dumps({'ok': False, 'error': str(exc)}))
         sys.exit(1)
