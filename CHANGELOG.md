@@ -11,7 +11,7 @@
 - Successful Wi-Fi switches from the recovery AP verify the target client and local IPv4 address before canceling rollback, without relying on the phone remaining connected to the hotspot.
 - Wi-Fi settings now report configured/active hotspot state and prevent changing the AP password during a setup session.
 
-Physical Raspberry Pi hotspot and brightness-transition validation pending.
+Validation: 1,968 core tests run (1,953 passed, 15 expected skips, no failures). The operator confirmed automatic dimming and Wi-Fi recovery on the physical Raspberry Pi 3, and confirmed that the Flightwall plugin obeys live-game priority rules (2026-12-10).
 
 ## v0.9.8 (2026-12-09)
 
