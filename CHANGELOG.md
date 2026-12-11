@@ -4,6 +4,8 @@
 
 - Sports and custom RSS news slots now advance to the next headline as soon as one horizontal scroll or paged pass finishes, using the remaining slot time without extending it for subsequent headlines. Feed positions remain independent across appearances, cache refreshes and live-game interruptions.
 
+Validation: 1,973 core tests run (1,958 passed, 15 expected skips, no failures). The operator confirmed the new headline rotation works on the physical board (2026-12-11).
+
 ## v0.9.9 (2026-12-10)
 
 - Automatic matrix dimming: optional local fixed-time or sunset-to-sunrise schedules, with configurable night brightness. Solar mode resolves the saved Weather ZIP/location once and evaluates locally, even offline. The matrix redraws at transitions without restarting or interrupting rotation.
