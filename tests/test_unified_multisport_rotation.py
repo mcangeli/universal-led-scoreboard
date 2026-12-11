@@ -24,7 +24,7 @@ from universal_led.display import Framebuffer
 from universal_led.mlb_classic import BaseballGame
 from universal_led.multisport_runtime import MultiSportRenderer
 from universal_led.news_background import _cache_headlines
-from universal_led.news_screen import NewsHeadlineScreen
+from universal_led.news_screen import NewsHeadlineScreen, headline_pass_seconds
 from universal_led.nhl_data import HockeyGame
 from universal_led.nhl_engine import ConfiguredNHLRenderer
 from universal_led.runtime_settings import ConfiguredMLBRenderer
@@ -124,25 +124,98 @@ class UnifiedMultisportTests(unittest.TestCase):
         self.assertNotEqual(self.board.published_frame().ppm(),
                             NewsHeadlineScreen(title, 'AP', horizontal=True).render().ppm())
 
-    def test_horizontal_headline_recycles_until_slot_ends_then_advances(self):
+    def test_horizontal_headlines_advance_within_slot_then_continue_next_turn(self):
         first = TickerItem('AP', 'THE BRAVES WIN ANOTHER GAME', source_id='rss:ap')
         second = replace(first, text='NEXT HEADLINE WITH MORE WORDS')
-        self.news.entries = [first, second]
-        self.options['news'].update(headline_mode='horizontal', headline_seconds=20,
+        third = replace(first, text='A THIRD HEADLINE TO SHOW ON THE BOARD')
+        self.news.entries = [first, second, third]
+        self.options['news'].update(headline_mode='horizontal', headline_seconds=12,
                                     scroll_chars_per_second=3)
         self.assertEqual(self.render(0), 'rss:ap')
-        start = self.board.published_frame().ppm()
-        self.assertEqual(self.render(5), 'rss:ap')
-        tail = self.board.published_frame().ppm()
-        self.assertEqual(self.render(6), 'rss:ap')
-        self.assertNotEqual(self.board.published_frame().ppm(), tail)
-        self.assertEqual(self.render(10), 'rss:ap')
-        self.assertTrue(self.board.published_frame().ppm() == start)
-        self.assertEqual(self.render(11), 'rss:ap')
-        self.assertTrue(self.board.published_frame().ppm() != start)
-        self.assertEqual(self.render(20), 'rss:ap')
         self.assertEqual(self.board.published_frame().ppm(),
-                         NewsHeadlineScreen(second.text, 'AP', horizontal=True).render().ppm())
+                         NewsHeadlineScreen(first.text, 'AP', horizontal=True, repeat=False).render().ppm())
+        self.assertEqual(self.render(3), 'rss:ap')
+        self.assertEqual(self.board._headline.text, first.text)
+        self.assertEqual(self.render(5), 'rss:ap')
+        self.assertEqual(self.board._headline.text, second.text)
+        self.assertEqual(self.board.published_frame().ppm(),
+                         NewsHeadlineScreen(second.text, 'AP', horizontal=True, repeat=False).render().ppm())
+        self.assertEqual(self.render(11), 'rss:ap')
+        self.assertEqual(self.board._headline.text, third.text)
+        self.assertEqual(self.board.rotation_diagnostics()['slot_seconds']['rss:ap'], 12)
+        self.assertEqual(self.render(12), 'rss:ap')
+        self.assertEqual(self.board._headline.text, first.text)
+
+    def test_sports_and_custom_news_have_independent_positions_and_fixed_slots(self):
+        self.options['news'].update(headline_mode='horizontal', headline_seconds=7,
+                                    scroll_chars_per_second=3)
+        sports = [TickerItem('Same', text, source_id='sports-news:mlb')
+                  for text in ('SPORT ONE', 'SPORT TWO', 'SPORT THREE', 'SPORT FOUR')]
+        custom = [TickerItem('Same', text, source_id='rss:custom')
+                  for text in ('NEWS ONE', 'NEWS TWO', 'NEWS THREE', 'NEWS FOUR')]
+        self.news.entries = sports + custom
+        for now, key, item in [(0, 'sports-news:mlb', sports[0]),
+                               (3, 'sports-news:mlb', sports[1]),
+                               (6, 'sports-news:mlb', sports[2]),
+                               (7, 'rss:custom', custom[0]),
+                               (10, 'rss:custom', custom[1]),
+                               (13, 'rss:custom', custom[2]),
+                               (14, 'sports-news:mlb', sports[3]),
+                               (17, 'sports-news:mlb', sports[0]),
+                               (21, 'rss:custom', custom[3])]:
+            self.assertEqual(self.render(now), key)
+            self.assertEqual(self.board._headline, item)
+        self.assertEqual(self.board.rotation_diagnostics()['minimum_cycle_seconds'], 14)
+
+    def test_news_snapshot_survives_refresh_and_live_interruption_after_advancing(self):
+        first = TickerItem('MLB', 'SHORT HEADLINE', source_id='sports-news:mlb')
+        second = replace(first, text='A MUCH LONGER HEADLINE THAT SCROLLS ACROSS THE MATRIX')
+        third = replace(first, text='THIRD HEADLINE')
+        self.news.entries = [first, second, third]
+        self.options['news'].update(headline_mode='horizontal', headline_seconds=10,
+                                    scroll_chars_per_second=3)
+        self.render(0)
+        self.render(4)
+        self.assertEqual(self.board._headline, second)
+        before = self.board.published_frame().ppm()
+        self.news.entries = [third, first]
+        self.mlb_games.entries = [baseball(1, 'live')]
+        self.assertEqual(self.render(4), 'game:mlb:mlb:1')
+        self.mlb_games.entries.clear()
+        self.assertEqual(self.render(30), 'sports-news:mlb')
+        self.assertEqual(self.board.published_frame().ppm(), before)
+        self.assertEqual(self.board._headline, second)
+        self.assertEqual(self.board.rotation_diagnostics()['slot_seconds']['sports-news:mlb'], 10)
+        self.render(36)
+        self.assertEqual(self.board._headline, third)
+
+    def test_failed_new_headline_publication_does_not_advance_feed_cursor(self):
+        first = TickerItem('AP', 'FIRST HEADLINE', source_id='rss:ap')
+        second = replace(first, text='SECOND HEADLINE')
+        self.news.entries = [first, second]
+        self.options['news'].update(headline_mode='horizontal', headline_seconds=4)
+        self.render(0)
+        self.time = 3
+        with self.assertRaises(OSError):
+            self.board.frame(publish=Mock(side_effect=OSError('disk full')))
+        self.assertEqual(self.board._news_cursors['rss:ap'], first.text)
+        self.render(4)
+        self.assertEqual(self.board._headline, second)
+
+    def test_paged_headline_advances_after_all_pages_and_wraps(self):
+        first = TickerItem('AP', 'THE ATLANTA BRAVES WIN ANOTHER IMPORTANT BASEBALL GAME', source_id='rss:ap')
+        second = replace(first, text='SHORT HEADLINE')
+        self.news.entries = [first, second]
+        self.options['news'].update(headline_mode='paged', headline_seconds=30,
+                                    scroll_chars_per_second=8)
+        boundary = headline_pass_seconds(first.text, 8, False)
+        self.render(0)
+        self.render(boundary - 0.1)
+        self.assertEqual(self.board._headline, first)
+        self.render(boundary)
+        self.assertEqual(self.board._headline, second)
+        self.render(boundary + 3)
+        self.assertEqual(self.board._headline, first)
 
     def test_every_source_uses_the_production_path_even_over_capacity(self):
         self.mlb_games.entries = [baseball(1), baseball(2, 'final')]

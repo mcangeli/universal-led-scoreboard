@@ -32,6 +32,14 @@ class NewsHeadlinePagingTests(unittest.TestCase):
         self.assertEqual(frame(7), frame(width + 20))
         self.assertEqual(frame(0)[:9], frame(tail + 8)[:9])
 
+    def test_single_scroll_does_not_repeat_beginning_alongside_tail(self):
+        title = 'THE BRAVES WIN ANOTHER GAME'
+        offset = (len(title) * 4 - 1) - 63 + 20
+        repeating = NewsHeadlineScreen(title, offset=offset, horizontal=True).render()
+        single = NewsHeadlineScreen(title, offset=offset, horizontal=True, repeat=False).render()
+        self.assertNotEqual(repeating.pixels, single.pixels)
+        self.assertEqual(repeating.pixels[:9], single.pixels[:9])
+
     def test_horizontal_short_headline_stays_centered(self):
         self.assertEqual(
             NewsHeadlineScreen('BRAVES WIN', horizontal=True).render().pixels,

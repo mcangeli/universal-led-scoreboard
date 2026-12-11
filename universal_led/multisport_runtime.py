@@ -9,7 +9,7 @@ from pathlib import Path
 from .clock_screen import ClockScreen
 from .weather_screen import ForecastScreen, WeatherScreen
 from .time_weather_settings import load_time_weather
-from .news_screen import NewsHeadlineScreen
+from .news_screen import HeadlineSequence, NewsHeadlineScreen
 from .display import Framebuffer, splash
 from .fair_rotation import FairRotation, Slot, validate_maximum_wait
 from .soccer_rotation import FINAL_STATES, LIVE_STATES
@@ -86,6 +86,7 @@ class MultiSportRenderer:
         self._retry_at = {}
         self._news_cursors = {}
         self._headline = None
+        self._headline_sequence = None
         self._headline_slot = None
         self._regular_pages = 0
         self._active_idle_entry = None
@@ -423,20 +424,26 @@ class MultiSportRenderer:
             previous = self._news_cursors.get(key)
             index = (strings.index(previous) + 1) % len(strings) if previous in strings else 0
             active = self._fair.active == key and self._headline_slot == self._fair.turn
-            item = self._headline if active and self._headline is not None else headlines[index]
+            sequence = (self._headline_sequence if active and self._headline_sequence is not None
+                        else None)
+            ordered = headlines[index:] + headlines[:index]
+            item = sequence.items[0] if sequence is not None else ordered[0]
 
-            def render(elapsed, item=item):
-                if self._headline is None:
-                    self._headline = item
-                shown = self._headline
-                offset = int(elapsed * speed * (4 if horizontal else 1))
-                if horizontal:
+            def render(elapsed, ordered=ordered):
+                if self._headline_sequence is None:
+                    self._headline_sequence = HeadlineSequence(ordered, speed, horizontal)
+                sequence = self._headline_sequence
+                shown, offset = sequence.at(elapsed if self._fair.confirmed else 0)
+                self._headline = shown
+                if sequence.horizontal:
                     return NewsHeadlineScreen(shown.text, shown.source, offset=offset,
-                                              horizontal=True).render()
+                                              horizontal=True, repeat=False).render()
                 return NewsHeadlineScreen(shown.text, shown.source, offset=offset).render()
 
             duration = timing.get('headline_seconds', 12)
-            if horizontal:
+            if sequence is not None and self._fair.confirmed:
+                duration = self._active_idle_entry.seconds
+            elif horizontal:
                 duration = max(duration, 1 + NewsHeadlineScreen.ticker_seconds(item.text, speed))
             idle[key] = Content(duration, render, cadence=timing.get('rotation_interval', 5))
 
@@ -501,6 +508,7 @@ class MultiSportRenderer:
             entry = content[key]
             if is_idle and self._headline_slot != rotation.turn:
                 self._headline = None
+                self._headline_sequence = None
                 self._headline_slot = rotation.turn
             try:
                 frame = entry.render(rotation.elapsed(now))
@@ -516,8 +524,8 @@ class MultiSportRenderer:
                     self._active_idle_entry = entry
                     if first_frame and entry.cadence:
                         self._cadence_pages[key] = self._regular_pages
-                        if self._headline is not None:
-                            self._news_cursors[key] = self._headline.text
+                    if self._headline is not None:
+                        self._news_cursors[key] = self._headline.text
                 return frame
             self._provider_errors.setdefault(key, 'Unavailable')
             self._retry_at[key] = now + 5
