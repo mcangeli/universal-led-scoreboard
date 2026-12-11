@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.9.9 (unreleased)
+## v0.9.9 (2026-12-10)
 
 - Automatic matrix dimming: optional local fixed-time or sunset-to-sunrise schedules, with configurable night brightness. Solar mode resolves the saved Weather ZIP/location once and evaluates locally, even offline. The matrix redraws at transitions without restarting or interrupting rotation.
 - Configurator brightness preview evaluates proposed settings at the current or an arbitrary local date/time without affecting GPIO or persisted settings.
