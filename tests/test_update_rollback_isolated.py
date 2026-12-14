@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "scripts" / "uls-update").read_text()
-ROLLBACK = "verify_readability() {" + SCRIPT.split("verify_readability() {", 1)[1].split("\ntrap rollback ERR", 1)[0]
+ROLLBACK = SCRIPT[SCRIPT.index("reconcile_matrix()"):SCRIPT.index("\ntrap rollback ERR")]
 READY = "wait_for_web() {" + SCRIPT.split("wait_for_web() {", 1)[1].split("\nrollback() {", 1)[0]
 
 
@@ -54,6 +54,11 @@ class IsolatedRollbackTests(unittest.TestCase):
         self.git("commit", "-qam", "update")
         new = self.git("rev-parse", "HEAD")
         self.git("checkout", "-q", "main")
+        package.chmod(0o750)
+        (package / "__init__.py").chmod(0o640)
+        private = package / "local.secret"
+        private.write_text("private")
+        private.chmod(0o600)
         harness = r"""
 umask 077
 OWNER=installer
@@ -95,7 +100,7 @@ curl() { echo 200; }
         self.addCleanup(script.unlink, missing_ok=True)
         script.write_text(controller)
         # Simulated system files live outside Git's status checks.
-        (self.app / ".git/info/exclude").write_text("matrix*.json\nuls-matrix.service\n")
+        (self.app / ".git/info/exclude").write_text("local.secret\nmatrix*.json\nuls-matrix.service\n")
         (self.app / "uls-matrix.service").touch()
         (self.app / "matrix.json").write_text('{"enabled":%s}' % str(mode == "enabled").lower())
         env = dict(os.environ, APP=str(self.app), OLD=old, NEW=new, OLD_BRANCH="main",
@@ -108,6 +113,9 @@ curl() { echo 200; }
                                 capture_output=True, text=True, timeout=10)
         output = result.stdout + result.stderr
         self.assertIn("read new 644", output)
+        self.assertEqual(package.stat().st_mode & 0o777, 0o755)
+        self.assertEqual((package / "__init__.py").stat().st_mode & 0o777, 0o644)
+        self.assertEqual(private.stat().st_mode & 0o777, 0o600)
         if mode in ("query", "denied"):
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(output.count("Restoring "), 1, output)
@@ -120,6 +128,34 @@ curl() { echo 200; }
             self.assertEqual(result.returncode, 0, output)
             self.assertEqual(self.git("rev-parse", "HEAD"), new)
         return output
+
+    def test_repair_only_recovers_baseline_without_fetch_or_restart(self):
+        import sys
+        import hashlib
+        bootstrap = (ROOT / "scripts/bootstrap-reliability.sh").read_text()
+        self.assertIn(hashlib.sha256(SCRIPT.encode()).hexdigest(), bootstrap)
+        package = self.app / "universal_led"
+        package.mkdir(mode=0o700)
+        module = package / "__init__.py"
+        module.touch(mode=0o600)
+        self.git("add", "universal_led")
+        self.git("commit", "-qm", "restricted")
+        before = self.git("rev-parse", "HEAD")
+        harness = """
+runuser() { shift 3; "$@"; }
+OWNER=installer
+set -- --repair-readability
+"""
+        body = SCRIPT[:SCRIPT.index("APP=")] + harness + SCRIPT[SCRIPT.index("as_owner()"):]
+        result = subprocess.run(["bash", "-c", body], cwd=self.app,
+                                env=dict(os.environ, APP=str(self.app), VENV=sys.prefix),
+                                capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("verified readable", result.stdout)
+        self.assertNotIn("Checking remote", result.stdout)
+        self.assertEqual(module.stat().st_mode & 0o777, 0o644)
+        self.assertEqual(self.git("rev-parse", "HEAD"), before)
+        self.assertEqual(self.git("status", "--porcelain"), "")
 
     def test_emulator_merge(self):
         self.assertNotIn("apply", self.deploy("absent"))
@@ -159,7 +195,7 @@ systemctl() {
     *) printf 'systemctl %s\n' "$*" ;;
   esac
 }
-runuser() { cat >/dev/null; }
+verify_readability() { :; }
 VENV=/unused
 wait_for_web() { printf 'ready-check\n'; [[ "$FAILURE" != health ]]; }
 """

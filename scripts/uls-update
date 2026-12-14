@@ -16,7 +16,7 @@ if [[ $# -eq 1 && "$1" == --worker-lock ]]; then
   [[ -n "${ULS_UPDATE_BRANCH:-}" ]] || exit 2
   flock -n 9 || { echo "Update lock unavailable."; exit 1; }
   TARGET="$ULS_UPDATE_BRANCH"
-elif [[ $# -eq 0 ]]; then
+elif [[ $# -eq 0 || ( $# -eq 1 && "$1" == --repair-readability ) ]]; then
   old_umask=$(umask); umask 077; exec 9<>"$STATE/lock"; umask "$old_umask"
   flock -n 9 || { echo "An update is already running."; exit 1; }
   # The worker can be active but still waiting for the selector to release
@@ -39,11 +39,68 @@ as_owner() {
     *) runuser -u "$OWNER" -- "$@" 9>&- ;;
   esac
 }
+verify_readability() {
+  # Git leaves unchanged files and existing directories at their old modes.
+  # Repair only public tracked runtime paths as the checkout owner. Never
+  # recurse into untracked files, .git, private state or linked targets.
+  as_owner /usr/bin/python3 -I - <<'PY' || return 1
+import os
+import stat
+import subprocess
+
+def ensure(path, directory=False):
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    fd = os.open(path, flags | (os.O_DIRECTORY if directory else 0))
+    try:
+        info = os.fstat(fd)
+        if not directory and (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1):
+            raise SystemExit(f"Unsafe runtime file: {path!r}")
+        required = 0o055 if directory else 0o044
+        if info.st_mode & required != required:
+            os.fchmod(fd, stat.S_IMODE(info.st_mode) | required)
+            print(f"Restored runtime access: {path!r}")
+    finally:
+        os.close(fd)
+
+paths = subprocess.check_output(["git", "ls-files", "-z", "--", "universal_led", "plugins", "config"])
+ensure(".", True)
+seen = set()
+for path in paths.split(b"\0"):
+    if not path:
+        continue
+    parent = b"."
+    for part in path.split(b"/")[:-1]:
+        parent = os.path.join(parent, part)
+        if parent not in seen:
+            ensure(parent, True)
+            seen.add(parent)
+    ensure(path)
+PY
+  # Use absolute paths so an inherited cwd cannot hide inaccessible parents.
+  as_owner git ls-files -z -- universal_led plugins config |
+    runuser -u uls -- "$VENV/bin/python" -I -c '
+import os, sys
+root = os.fsencode(sys.argv[1])
+paths = sys.stdin.buffer.read().split(b"\0")
+if b"universal_led/__init__.py" not in paths:
+    sys.exit("Missing application package")
+for path in paths:
+    if path:
+        with open(os.path.join(root, path), "rb"):
+            pass
+' "$APP" 9>&-
+}
+
 cd "$APP"
 BRANCH=$(as_owner git branch --show-current)
 [[ -n "$BRANCH" && "$BRANCH" != HEAD ]] || { echo "A checked-out branch is required for updates." >&2; exit 1; }
 status=$(as_owner git status --porcelain)
 [[ -z "$status" ]] || { echo "Working tree has local changes; update cancelled." >&2; exit 1; }
+verify_readability
+if [[ ${1:-} == --repair-readability ]]; then
+  echo "Current checkout verified readable by uls."
+  exit 0
+fi
 echo "Checking remote branches..."
 OLD=$(as_owner git rev-parse HEAD)
 OLD_BRANCH="$BRANCH"
@@ -95,21 +152,6 @@ wait_for_web() {
   done
   return 1
 }
-verify_readability() {
-  # Only tracked runtime files. Never chmod data, secrets or recovery state.
-  as_owner git ls-files -z -- universal_led plugins config |
-    runuser -u uls -- "$VENV/bin/python" -I -c '
-import sys
-paths = sys.stdin.buffer.read().split(b"\0")
-if b"universal_led/__init__.py" not in paths:
-    sys.exit("Missing application package")
-for path in paths:
-    if path:
-        with open(path, "rb"):
-            pass
-' 9>&-
-}
-
 reconcile_matrix() {
   local state
   if ! state=$(systemctl show uls-matrix.service --property=LoadState --value); then

@@ -1,35 +1,20 @@
-# One-time development Pi bootstrap
+# Recover an affected development Pi
 
-Use a local console or trusted wired connection, a current backup and stable power. Leave the dashboard updater idle. Both ulsctl and the worker execute the old checkout script directly. Replacing /usr/local/bin/uls-update alone cannot fix them. Do not pull into the live checkout or change permissions recursively.
+Use a trusted console or wired connection, stable power and a current backup. Wait for any dashboard job to finish. On 2755ab4 both the dashboard and ulsctl run the old checkout script. Even a successful Git rollback can leave unreadable files. Do not pull into the live checkout, use recursive chmod or repeat the dashboard update.
 
-As the checkout owner, set TARGET to the full reviewed reliability commit supplied with the validation report. The script below stages only the verified updater outside the checkout. The normal lock, candidate tests and recovery remain active.
+As the checkout owner set TARGET to the full reviewed reliability SHA from the validation report. Run the following in Bash.
 
 ```bash
 (
 set -euo pipefail
 cd /opt/uls/app
-branch=feature/0.12.0-reliability
 [[ ${TARGET:?Set TARGET first} =~ ^[0-9a-f]{40}$ ]]
-[[ $(git branch --show-current) == "$branch" ]]
-status=$(git status --porcelain)
-[[ -z "$status" ]]
-old=$(git rev-parse HEAD)
-[[ $old == 2755ab4* || $old == cb60abe* ]]
-systemctl is-active --quiet uls-web.service
-curl -fsS http://127.0.0.1:8080/health
-git fetch origin "$branch"
+git fetch origin feature/0.12.0-reliability
 [[ $(git rev-parse FETCH_HEAD) == "$TARGET" ]]
-git merge-base --is-ancestor "$old" "$TARGET"
-tmp=$(sudo mktemp -d /run/uls-bootstrap.XXXXXXXX)
-trap 'sudo rm -f "$tmp/update"; sudo rmdir "$tmp"' EXIT
-git show "$TARGET:scripts/uls-update" | sudo tee "$tmp/update" >/dev/null
-echo "1da9c81c858a0b4ec98a50358b252dc2af58b3bcc7b0afbf7c4114ab1083c5f9  $tmp/update" | sudo sha256sum -c -
-sudo env ULS_EXPECTED_COMMIT="$TARGET" bash "$tmp/update"
-[[ $(git rev-parse HEAD) == "$TARGET" ]]
-git status --short
-sudo -u uls /opt/uls/venv/bin/python -c 'import universal_led.configurator'
-sudo ulsctl health
+git show "$TARGET:scripts/bootstrap-reliability.sh" | bash -s -- "$TARGET"
 )
 ```
 
-Stop on any error. Check branch, HEAD, clean status, web health and journal against the starting state. A successful rollback still exits nonzero and restores the defective updater. Use this bootstrap again only after diagnosing the failure. An incomplete rollback requires local recovery from the backup. Never retry via the dashboard on the old revision.
+The bootstrap verifies the staged updater digest in a root-only temporary directory. Under the normal updater lock it restores read access to tracked runtime files and traversal of their directories, checks access as uls, then restarts the original web service and requires two HTTP 200 responses before upgrading. It leaves private data and Git metadata alone. The corrected updater independently pins the remote tip, tests the candidate and checks readability on deployment and rollback.
+
+Stop on errors. Inspect `git status -sb`, `git rev-parse HEAD` and `sudo journalctl -u uls-web.service -n 40 --no-pager` locally. Keep secrets out of shared logs. A successful rollback still exits nonzero and restores the old updater. Diagnose failures before retrying. An incomplete recovery may require the backup.
