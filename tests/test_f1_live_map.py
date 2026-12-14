@@ -218,6 +218,48 @@ class MapTests(TestCase):
         self.assertFalse(any(p.map_view for p in runtime.rotation_games()))
         provider.refresh.assert_called_once()
 
+    def test_demo_map_eligible_with_advancing_clock(self):
+        # Real clocks advance between scheduler eligibility and snapshot reads,
+        # unlike the older tests' fixed per-frame timestamps.
+        options=deepcopy(DEFAULT_SETTINGS)
+        options['sports']['f1']['enabled']=True
+        options['f1']['replay']=True
+        now=START
+        reads=0
+        def clock():
+            nonlocal reads
+            reads+=1
+            return now+reads*0.0001
+        runtime=F1Runtime(lambda:options,clock=clock)
+        runtime.refresh_once()
+        pages=runtime.rotation_games()
+        self.assertEqual([p.game_id for p in pages],['demo-race','demo-race:map'])
+        self.assertEqual(runtime.status()['map_status'],'DEMO circuit')
+        first=runtime.frame_for_game(pages[1])
+        now=START+4
+        self.assertEqual(first.ppm(),runtime.frame_for_game(pages[1]).ppm())
+        # The captured demo positions remain valid for that frame; real
+        # telemetry still uses the strict stale-observation rules.
+        now=START
+        # Drive the production scheduler through full slots with subframe
+        # clock advancement, verifying the frame contains actual car pixels.
+        board=MultiSportRenderer(Sport(),Sport(),clock=clock,wall_clock=clock,
+                                 settings_getter=lambda:options,maximum_wait=300,f1_renderer=runtime)
+        board.configure_rotation(('f1',))
+        seen=set()
+        rendered=set()
+        for i in range(120):
+            now=START+i
+            frame=board.frame()
+            key=board.rotation_diagnostics()['current_source']
+            seen.add(key)
+            if key and key.endswith(':map'):
+                self.assertIn((55,155,255),[pixel for row in frame.pixels for pixel in row])
+                rendered.add(frame.ppm())
+        self.assertTrue(any(key and key.endswith('demo-race') for key in seen))
+        self.assertTrue(any(key and key.endswith('demo-race:map') for key in seen))
+        self.assertGreater(len(rendered),2)
+
     def test_map_settings_migrate_validate_and_ui(self):
         old=deepcopy(DEFAULT_SETTINGS)
         old['f1'].pop('show_live_map')

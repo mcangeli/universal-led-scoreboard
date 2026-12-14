@@ -267,7 +267,8 @@ class F1Runtime:
     def status(self):
         with self.lock:
             options = self.options()
-            page, _ = self._snapshot()
+            now = self.clock()
+            page, _ = self._snapshot(now=now, options=options)
             if not options['show_live_map']:
                 map_status = 'Disabled'
             elif not self.settings_getter().get('sports', {}).get('f1', {}).get('enabled'):
@@ -275,9 +276,9 @@ class F1Runtime:
             elif page is None or page.status != 'live':
                 map_status = 'No live session'
             elif page.demo:
-                map_status = 'DEMO circuit'
+                map_status = 'DEMO circuit' if page.map_data and page.map_data.cars else 'Waiting for demo circuit'
             elif page.map_data:
-                target = self.clock()-options['broadcast_delay']-MAP_PLAYBACK_DELAY
+                target = now-options['broadcast_delay']-MAP_PLAYBACK_DELAY
                 count = sum(car_position(car.samples,target) is not None for car in page.map_data.cars)
                 map_status = f'{count} tracked cars' if count else 'Waiting for fresh locations'
             else:
@@ -368,7 +369,7 @@ class F1Runtime:
                 delay = 60
             stop.wait(delay)
 
-    def _replay(self, now):
+    def _replay(self, now, options):
         """Explicit, deterministic synthetic session; no network or fake live data."""
         if self.replay_started is None:
             return None, None
@@ -391,14 +392,17 @@ class F1Runtime:
             return None, None
         if t >= 25:
             base = (replace(base[1], position=1, detail='LEAD'), replace(base[0], position=2, detail='+0.65'), *base[2:])
-        data = demo_snapshot(base, now, self.replay_started) if status == 'live' and self.options()['show_live_map'] else None
+        data = demo_snapshot(base, now, self.replay_started) if status == 'live' and options['show_live_map'] else None
         return RacePage('demo-race', status, 'DEMO GP', title, base, tyre=True, demo=True, map_data=data), signal
 
-    def _snapshot(self):
-        now = self.clock()
-        options = self.options()
+    def _snapshot(self, *, now=None, options=None):
+        # Callers that test map eligibility must use exactly the same clock
+        # sample that timestamps the synthetic locations. A second time.time()
+        # read can advance by microseconds and make every demo car "future".
+        now = self.clock() if now is None else now
+        options = self.options() if options is None else options
         if options['replay']:
-            return self._replay(now)
+            return self._replay(now, options)
         # Delay all displayed live snapshots, including flags and final states.
         target = now - options['broadcast_delay']
         while self.history and self.history[0][0] <= target:
@@ -412,7 +416,7 @@ class F1Runtime:
         with self.lock:
             options = self.options()
             now = self.clock()
-            page, _ = self._snapshot()
+            page, _ = self._snapshot(now=now, options=options)
             if page is not None and page.status == 'live':
                 target = now if page.demo else now-options['broadcast_delay']-MAP_PLAYBACK_DELAY
                 if (options['show_live_map'] and page.map_data and
@@ -454,6 +458,8 @@ class F1Runtime:
         pages = max(1, (len(game.rows)+3)//4)
         now = self.clock()
         map_time = now if game.demo else now-options['broadcast_delay']-MAP_PLAYBACK_DELAY
+        if game.demo and game.map_view and game.map_data and game.map_data.cars:
+            map_time = game.map_data.cars[0].samples[0][0]
         return render_page(game, elapsed, now=now, map_time=map_time, timezone=self.timezone_getter(),
                            favorites=tuple(options['favorite_teams']),
                            page_seconds=options['rotation_seconds']/pages)
