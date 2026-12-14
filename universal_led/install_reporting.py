@@ -73,7 +73,11 @@ def send_heartbeat(endpoint, payload):
 class InstallReporter:
     def __init__(self, config_dir, *, endpoint=None, sender=send_heartbeat, clock=time.time,
                  version=__version__):
-        self.path = Path(config_dir) / 'secrets' / 'install-reporting.json'
+        # The recovery hotspot provisioner owns config_dir/secrets as root.
+        # Keep consent in the web service's own private, nonportable storage
+        # rather than relaxing that root-only directory. An older candidate's
+        # consent is not imported; administrators must explicitly opt in again.
+        self.path = Path(config_dir) / 'reporting-private' / 'install-reporting.json'
         # No default recipient until a project operator deploys/approves it.
         self.endpoint = validate_endpoint(os.getenv('ULS_REPORTING_URL', '') if endpoint is None else endpoint)
         if not isinstance(version, str) or not VERSION_RE.fullmatch(version):

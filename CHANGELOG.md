@@ -18,6 +18,8 @@
 
 - Optional consent-bound installation heartbeat with a standalone aggregate 24-hour/7-day stats API, eight-day retention, and an isolated read-only simulated public demo. No reporting recipient configured by default; see [installation reporting and privacy](README.md#installation-reporting-and-privacy).
 
+- Fix saving installation reporting consent on system installations: use a private ULS-service-owned directory separate from root-only Wi-Fi recovery secrets. Previously saved development-candidate consent is not imported; fresh opt-in is required.
+
 Validation: the operator confirmed the first candidate's synthetic race simulation worked. Automated validation: 2,034 tests run (2,019 passed, 15 expected skips, no failures); all 90 public demo frames rendered. The operator confirmed the synthetic animated map now displays; actual OpenF1 and ESPN live-session validation is pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md) and [NASCAR Cup setup and validation](docs/NASCAR-MOTORSPORT.md).
 
 ## v0.9.10 (unreleased)

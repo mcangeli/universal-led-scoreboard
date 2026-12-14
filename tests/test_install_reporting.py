@@ -44,6 +44,43 @@ class ReportingClientTests(TestCase):
         self.assertFalse(reporter.status()['configured'])
         self.sender.assert_not_called()
 
+    def test_reporting_does_not_require_hotspot_secret_directory_access(self):
+        # Pi installation and updates deliberately restrict secrets/ to root.
+        # In a non-root test process mode 000 models that denied access.
+        hotspot = Path(self.root.name) / 'secrets'
+        hotspot.mkdir(mode=0o700)
+        secret = hotspot / 'hotspot-password'
+        secret.write_text('test-only-password')
+        hotspot.chmod(0)
+        self.addCleanup(hotspot.chmod, 0o700)
+        self.assertTrue(self.reporter.set_enabled(True)['enabled'])
+        self.assertEqual(self.reporter.path.parent.name, 'reporting-private')
+        self.assertEqual(self.reporter.path.parent.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(self.reporter.path.stat().st_mode & 0o777, 0o600)
+        self.assertTrue(self.reporter.refresh_once())
+        self.assertFalse(self.reporter.set_enabled(False)['enabled'])
+        self.assertFalse(self.reporter.path.exists())
+        self.assertEqual(hotspot.stat().st_mode & 0o777, 0)
+        hotspot.chmod(0o700)
+        self.assertEqual(secret.read_text(), 'test-only-password')
+
+    def test_old_candidate_state_never_grants_implicit_consent(self):
+        legacy_dir = Path(self.root.name) / 'secrets'
+        legacy_dir.mkdir(mode=0o700)
+        legacy = legacy_dir / 'install-reporting.json'
+        old_id = str(uuid.uuid4())
+        legacy.write_text(json.dumps({'schema':1,'endpoint':ENDPOINT,
+                                      'installation_id':old_id,'last_success':None}))
+        legacy.chmod(0o600)
+        self.assertFalse(self.reporter.status()['enabled'])
+        self.assertFalse(self.reporter.refresh_once())
+        self.sender.assert_not_called()
+        self.reporter.set_enabled(True)
+        self.assertTrue(self.reporter.refresh_once())
+        self.assertNotEqual(self.sender.call_args.args[1]['installation_id'],old_id)
+        self.assertFalse(self.reporter.set_enabled(False)['enabled'])
+        self.assertFalse(self.reporter.refresh_once())
+
     def test_explicit_consent_payload_interval_privacy_and_backup(self):
         self.reporter.set_enabled(True)
         self.sender.assert_not_called()
