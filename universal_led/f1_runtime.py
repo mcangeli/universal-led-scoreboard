@@ -13,6 +13,8 @@ from .f1_data import (DriverRow, RacePage, schedule, standings, results,
                       live_rows, number, timestamp, UTC)
 from .f1_screen import render_page, render_alert
 from .f1_circuit import circuit_map
+from .f1_map import (MAP_PLAYBACK_DELAY, MAP_SAMPLE_WINDOW, car_position, demo_snapshot, finite,
+                     geometry_from_lap, location_samples, map_snapshot)
 
 JOLPICA = 'https://api.jolpi.ca/ergast/f1/'
 OPENF1 = 'https://api.openf1.org/'
@@ -23,7 +25,7 @@ DEFAULT_F1 = {
     'rotation_seconds': 18, 'refresh_seconds': 900, 'broadcast_delay': 0,
     'live_sessions': ['race', 'sprint', 'qualifying'],
     'exclusive': False, 'show_results': True, 'show_standings': True,
-    'show_countdown': True, 'show_circuit': True, 'alerts': True,
+    'show_countdown': True, 'show_circuit': True, 'show_live_map': True, 'alerts': True,
     'favorite_teams': [], 'replay': False,
 }
 SESSION_WINDOWS = {'race': 4 * 3600, 'sprint': 2 * 3600, 'qualifying': 3 * 3600, 'practice': 2 * 3600}
@@ -77,6 +79,19 @@ class OpenF1:
         self.laps = {}
         self.controls = []
         self.checked = None
+        self.geometry = None
+        self.map_next_attempt = 0
+        self.map_attempts = set()
+        self.map_error = None
+        self._last_request = None
+
+    def _pace(self):
+        # Supporter API limits are 6 requests/s; keep headroom even at session
+        # startup. Injected fixture providers do not incur sleeps.
+        if self.fetch is fetch_json:
+            if self._last_request is not None:
+                time.sleep(max(0, 0.21 - (time.monotonic() - self._last_request)))
+            self._last_request = time.monotonic()
 
     def available(self):
         return all(self.credentials())
@@ -87,13 +102,18 @@ class OpenF1:
             username, password = self.credentials()
             if not username or not password:
                 raise ValueError('OpenF1 credentials not configured')
+            self._pace()
             token = self.fetch(OPENF1 + 'token', headers={'Content-Type': 'application/x-www-form-urlencoded'},
                                data=urlencode({'username': username, 'password': password}).encode())
             self.token = token['access_token']
             self.expires = now + max(1, int(token['expires_in']) - 60)
-        query = urlencode(params)
+        # Relational filters use the documented date>value/date<value syntax.
+        query = '&'.join(urlencode({key: value}).replace('%3E=', '>').replace('%3C=', '<')
+                         if key.endswith(('>', '<')) else urlencode({key: value})
+                         for key, value in params.items())
         from urllib.error import HTTPError
         try:
+            self._pace()
             rows = self.fetch(OPENF1 + 'v1/' + endpoint + '?' + query,
                               headers={'Authorization': 'Bearer ' + self.token})
         except HTTPError as exc:
@@ -104,7 +124,41 @@ class OpenF1:
             raise ValueError('Invalid OpenF1 response')
         return rows
 
-    def refresh(self, session):
+    def _location(self, start, end, driver=None):
+        params = {'session_key': self.session_key,
+                  'date>': datetime.fromtimestamp(start, UTC).isoformat(),
+                  'date<': datetime.fromtimestamp(end, UTC).isoformat()}
+        if driver is not None:
+            params['driver_number'] = driver
+        return location_samples(self.get('location', params), start, end)
+
+    def _refresh_map(self, rows, now):
+        # OpenF1's Cartesian origin is arbitrary: derive the shape in the
+        # same session, never overlay positions on geographic coordinates.
+        if self.geometry is None and now >= self.map_next_attempt:
+            self.map_next_attempt = now + 45
+            candidates = []
+            for key, lap in self.laps.items():
+                start = timestamp(lap.get('date_start'))
+                duration = lap.get('lap_duration')
+                if (key not in self.map_attempts and start is not None and finite(duration)
+                        and 35 <= duration <= 240 and start+duration <= now-3
+                        and not lap.get('is_pit_out_lap')):
+                    candidates.append((duration, -start, key, start))
+            if candidates:
+                duration, _, key, start = min(candidates)
+                self.map_attempts.add(key)
+                locations = self._location(start, start+duration, key[0])
+                self.geometry = geometry_from_lap(locations.get(key[0], ()), duration)
+        if self.geometry is None:
+            self.map_error = 'Waiting for a complete circuit trace'
+            return None
+        locations = self._location(now-MAP_SAMPLE_WINDOW, now)
+        snapshot = map_snapshot(self.geometry, locations, rows)
+        self.map_error = None if snapshot.cars else 'Waiting for car locations'
+        return snapshot if snapshot.cars else None
+
+    def refresh(self, session, *, include_map=False):
         now = self.clock()
         if self.session != session.key:
             choices = self.get('sessions', {'year': session.season})
@@ -114,10 +168,14 @@ class OpenF1:
             if not matches:
                 return None, None
             _, entry = min(matches, key=lambda item: item[0])
-            self.session = session.key
-            self.session_key = entry['session_key']
-            self.drivers = self.get('drivers', {'session_key': self.session_key})
+            session_key = entry['session_key']
+            drivers = self.get('drivers', {'session_key': session_key})
+            self.session, self.session_key, self.drivers = session.key, session_key, drivers
             self.positions, self.laps, self.controls = {}, {}, []
+            self.geometry = None
+            self.map_next_attempt = 0
+            self.map_attempts.clear()
+            self.map_error = None
             self.checked = None
         params = {'session_key': self.session_key}
         # Retain last known positions and completed laps across incremental refreshes.
@@ -165,7 +223,16 @@ class OpenF1:
         if state == 'pregame':
             return None, None  # Schedule alone never asserts LIVE.
         subtitle = (f'F1 LAP {lap}' if race else f'F1 {phase or session.label}') if state == 'live' else 'F1 FINAL'
-        return RacePage(session.key, state, session.event, subtitle, rows, tyre=race), alert
+        data = None
+        if state == 'live' and include_map:
+            try:
+                data = self._refresh_map(rows, now)
+            except Exception as exc:
+                # Optional map data must not take down the live timing page.
+                self.map_error = 'Location: ' + type(exc).__name__
+        else:
+            self.map_error = None
+        return RacePage(session.key, state, session.event, subtitle, rows, tyre=race, map_data=data), alert
 
 
 class F1Runtime:
@@ -199,10 +266,27 @@ class F1Runtime:
 
     def status(self):
         with self.lock:
+            options = self.options()
+            page, _ = self._snapshot()
+            if not options['show_live_map']:
+                map_status = 'Disabled'
+            elif not self.settings_getter().get('sports', {}).get('f1', {}).get('enabled'):
+                map_status = 'F1 disabled'
+            elif page is None or page.status != 'live':
+                map_status = 'No live session'
+            elif page.demo:
+                map_status = 'DEMO circuit'
+            elif page.map_data:
+                target = self.clock()-options['broadcast_delay']-MAP_PLAYBACK_DELAY
+                count = sum(car_position(car.samples,target) is not None for car in page.map_data.cars)
+                map_status = f'{count} tracked cars' if count else 'Waiting for fresh locations'
+            else:
+                error = getattr(self.live,'map_error',None)
+                map_status = error if isinstance(error,str) else 'Waiting for circuit trace'
             return {'state': 'error' if self.error else 'running' if self.last_success is not None else 'starting',
                     'games': len(self.sessions), 'last_success': self.last_success,
                     'error': self.error or self.live_error,
-                    'live_configured': self.live.available()}
+                    'live_configured': self.live.available(), 'map_status': map_status}
 
     def refresh_once(self):
         now = self.clock()
@@ -260,7 +344,7 @@ class F1Runtime:
             session = max(candidates, key=lambda s: s.starts, default=None)
             if session is not None and self.live.available():
                 try:
-                    page, signal = self.live.refresh(session)
+                    page, signal = self.live.refresh(session, include_map=options['show_live_map'])
                     with self.lock:
                         self.history.append((now, page, signal))
                         self.live_error = None
@@ -307,7 +391,8 @@ class F1Runtime:
             return None, None
         if t >= 25:
             base = (replace(base[1], position=1, detail='LEAD'), replace(base[0], position=2, detail='+0.65'), *base[2:])
-        return RacePage('demo-race', status, 'DEMO GP', title, base, tyre=True, demo=True), signal
+        data = demo_snapshot(base, now, self.replay_started) if status == 'live' and self.options()['show_live_map'] else None
+        return RacePage('demo-race', status, 'DEMO GP', title, base, tyre=True, demo=True, map_data=data), signal
 
     def _snapshot(self):
         now = self.clock()
@@ -329,6 +414,13 @@ class F1Runtime:
             now = self.clock()
             page, _ = self._snapshot()
             if page is not None and page.status == 'live':
+                target = now if page.demo else now-options['broadcast_delay']-MAP_PLAYBACK_DELAY
+                if (options['show_live_map'] and page.map_data and
+                        any(car_position(car.samples,target) is not None for car in page.map_data.cars)):
+                    # Separate fair rotation slot; never shorten the timing
+                    # leaderboard's configured appearance.
+                    return (page, replace(page, game_id=page.game_id+':map', rows=(),
+                                          map_view=True, track=page.map_data.path))
                 return (page,)
             if options['replay']:
                 if page:
@@ -360,7 +452,9 @@ class F1Runtime:
     def frame_for_game(self, game, *, elapsed=0):
         options = self.options()
         pages = max(1, (len(game.rows)+3)//4)
-        return render_page(game, elapsed, now=self.clock(), timezone=self.timezone_getter(),
+        now = self.clock()
+        map_time = now if game.demo else now-options['broadcast_delay']-MAP_PLAYBACK_DELAY
+        return render_page(game, elapsed, now=now, map_time=map_time, timezone=self.timezone_getter(),
                            favorites=tuple(options['favorite_teams']),
                            page_seconds=options['rotation_seconds']/pages)
 

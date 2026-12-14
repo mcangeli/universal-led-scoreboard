@@ -149,7 +149,7 @@ def validate_settings(value):
     f1=value['f1']
     if set(f1)!=set(DEFAULT_F1):
         raise ValueError('Invalid F1 settings')
-    for key in ('exclusive','show_results','show_standings','show_countdown','show_circuit','alerts','replay'):
+    for key in ('exclusive','show_results','show_standings','show_countdown','show_circuit','show_live_map','alerts','replay'):
         if type(f1[key]) is not bool:
             raise ValueError('Invalid F1 '+key)
     for key,low,high in (('rotation_seconds',5,3600),('refresh_seconds',60,3600),('broadcast_delay',0,120)):

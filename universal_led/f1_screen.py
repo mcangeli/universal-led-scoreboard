@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 from .display import Framebuffer
 from .mlb_classic import small
 from .mlb_previous_play import sanitize_play
+from .f1_map import car_position
 
 WHITE = (230, 232, 235)
 RED = (235, 75, 65)
@@ -38,7 +39,33 @@ def line(frame, a, b, color):
             y += sy
 
 
-def render_page(page, elapsed=0, *, now=0, timezone='UTC', favorites=(), page_seconds=5):
+def render_live_map(page, target, favorites):
+    frame = Framebuffer()
+    text(frame, 'DEMO MIAMI' if page.demo else 'F1 LIVE TRACK', 0, YELLOW if page.demo else GREEN)
+    for a,b in zip(page.track,page.track[1:]):
+        line(frame,a,b,(50,102,125))
+    visible = [(car.driver, point) for car in page.map_data.cars
+               if (point := car_position(car.samples, target)) is not None]
+    # Lower-ranked cars are drawn first; the leader/favorites win collisions.
+    visible.sort(key=lambda item: item[0].position, reverse=True)
+    leader = None
+    for row,(x,y) in visible:
+        if row.position == 1:
+            leader = row.code
+        favored = row.code.upper() in favorites or row.team.upper() in favorites
+        if favored or row.position == 1:
+            for dx,dy in ((0,-1),(1,0),(0,1),(-1,0)):
+                if 8 <= y+dy <= 26 and 0 <= x+dx < 64:
+                    frame.pixel(x+dx,y+dy,YELLOW if favored else WHITE)
+        frame.pixel(x,y,row.color)
+    footer = f'P1 {leader}  {len(visible)} CARS' if leader else f'{len(visible)} CARS'
+    text(frame, footer if visible else 'LOCATION WAIT', 27, WHITE)
+    return frame
+
+
+def render_page(page, elapsed=0, *, now=0, map_time=None, timezone='UTC', favorites=(), page_seconds=5):
+    if page.map_view and page.map_data:
+        return render_live_map(page, now if map_time is None else map_time, favorites)
     frame = Framebuffer()
     accent = GREEN if page.status == 'live' else RED
     if page.demo:

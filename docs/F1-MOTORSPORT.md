@@ -7,17 +7,24 @@ Formula 1 is a native sport, not an external plugin. It uses original, compact 6
 1. In **Sports**, select **Formula 1**, enable it and save. Enable calendar countdown, circuit, championship standings and latest results as desired. F1 is also available as an optional automatic sport news source.
 2. Practice, qualifying (including sprint qualifying), sprint and race sessions are individually selectable. Session times use the board's local timezone; countdowns use UTC internally.
 3. The F1 display rotation controls the total time for each appearance; leaderboards paginate through every driver or constructor, four rows at a time. Increase rotation seconds if the pages go by too fast. Enter comma-separated driver acronyms or team names to highlight favorites; this does not remove other drivers from a leaderboard.
-4. Turn on **Simulated race** and save to exercise the live timing layout, leader change, safety car/red flag, finish and return to idle on the preview or physical matrix. It repeats every three minutes, is marked DEMO and makes no provider requests. Disable simulation afterward. It is synthetic, not historical footage or recorded telemetry.
+4. Turn on **Simulated race** and save to exercise the live timing layout, leader change, safety car/red flag, finish and return to idle on the preview or physical matrix. It repeats every three minutes, is marked DEMO and makes no provider requests. With **Animated circuit map** enabled, it also displays the Miami circuit and five synthetic moving cars. The cars slow during the safety-car period and stop during the red flag. Disable simulation afterward. It is synthetic, not historical footage or recorded telemetry.
 5. Normal F1 live sessions share the existing live-sports rotation (idle news, standings and plugins are suppressed). Optional exclusive F1 live priority keeps the display on racing until the race/session finishes or data becomes stale. Ordinary scoring alerts retain their existing priority.
+6. The **Animated circuit map** setting (enabled by default for the opt-in F1 sport) adds a separate live rotation slot only when positions are available. The leaderboard retains its full configured slot duration. Colored dots identify teams; a white cross marks the leader and a yellow cross marks a favorite. The footer identifies P1 and counts visible tracked cars. Disable the map if you prefer timing only. The F1 dashboard reports its map status.
 
 ## Providers
 
 - [Jolpica F1](https://github.com/jolpica/jolpica-f1): calendar, UTC session times, driver/constructor standings and latest race classification; no credentials configured in ULS. Cached refresh defaults to 15 minutes.
-- [OpenF1 documentation](https://openf1.org/): optional authenticated live data: confirmed session status, positions/intervals, completed laps, tire compounds and race-control flags. Live access requires an account with the appropriate subscription/permissions. Historical OpenF1 information is available under the provider's rules. ULS does not bundle or buy access.
-- [Circuit outlines](F1-CIRCUITS-LICENSE.md): small offline geometry dataset under the MIT license. Closest circuit is matched by schedule coordinates; unknown or unavailable outlines fall back to text. No car position is inferred or drawn.
+- [OpenF1 documentation](https://openf1.org/): optional authenticated live data: confirmed session status, positions/intervals, completed laps, tire compounds, race-control flags and approximate car locations. Live access requires an account with the appropriate subscription/permissions. Historical OpenF1 information is available under the provider's rules. ULS does not bundle or buy access.
+- [Circuit outlines](F1-CIRCUITS-LICENSE.md): small offline geometry dataset under the MIT license. Closest circuit is matched by schedule coordinates; unknown or unavailable outlines fall back to text. These geographic outlines are for pre-session screens and synthetic simulation only; live positions are never overlaid on them.
 - Motorsport.com publishes an F1 RSS feed for headlines. RSS, including its source attribution, follows the existing ULS news rules.
 
 Feeds and geometry are cached. Provider errors retain previously fetched calendar/standings/results. A failed live feed cannot hold live priority indefinitely: live snapshots expire after 90 seconds (relative to the selected delay). Missing live access never fabricates a live leaderboard from scheduled times. Optional spoiler delay buffers the displayed snapshots, including flags and session finals, for 0–120 seconds.
+
+### How live maps work
+
+OpenF1 location coordinates have an arbitrary origin. ULS therefore requests one bounded, completed, non-pit-out lap from the **current session**, validates that the trace is continuous and approximately closed, and scales/rotates it to fit the matrix. A circuit may not appear until a suitable lap is available. It then requests bounded recent locations, using the identical coordinate transform for every car. A new session discards the old geometry.
+
+Motion is based on observed positions, interpolated only between closely spaced samples. Maps use an additional 20-second playback buffer beyond the configured spoiler delay to cover the 15-second polling interval and avoid inventing future positions. A car disappears when observations are stale (three seconds relative to the map playback time). If no fresh locations remain, the map slot is removed, but the live leaderboard is unaffected. A missing or failed location feed does not prevent timing updates. Actual location accuracy and trace coverage depend on OpenF1, and dots do not represent lane-level positions.
 
 ### Configure optional live access on a system installation
 
@@ -49,7 +56,7 @@ Run `sudo systemctl daemon-reload` and `sudo systemctl restart uls-web.service`.
 Before merging/tagging v0.10.0:
 - Validate the synthetic session on the Pi 5 browser preview, then on the Pi 3 matrix. Test the normal and exclusive live priorities with another sport, and verify ordinary idle rotation resumes.
 - With simulation disabled, verify actual Jolpica responses, the next race/session time, geometry, championship tables and results on the Pi.
-- During an actual session, verify authenticated OpenF1 integration, flags, positions, gap/tire data and final/idle handoff. Automated tests mock the API and cannot confirm account permissions or a real live weekend.
-- Future enhancements: moving car locations, circuit weather, starting grid, pit/fastest-lap/overtake notifications and recorded historical session playback. None are implied by synthetic replay or static circuit outlines.
+- During an actual session, verify authenticated OpenF1 integration, flags, positions, gap/tire data, same-session map calibration and dot movement, and final/idle handoff. Automated tests mock the API and cannot confirm account permissions or a real live weekend.
+- Future enhancements: circuit weather, starting grid, pit/fastest-lap/overtake notifications and recorded historical session playback. None are implied by synthetic replay or static circuit outlines.
 
 ULS is independent and is not an official Formula 1, Petrol Vibes or data-provider product. Review provider terms before enabling or redistributing data.

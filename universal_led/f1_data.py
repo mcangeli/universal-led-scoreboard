@@ -73,6 +73,8 @@ class RacePage:
     league: str = 'F1'
     track: tuple = ()
     length_m: int | None = None
+    map_data: object | None = None
+    map_view: bool = False
 
     @property
     def away(self):
