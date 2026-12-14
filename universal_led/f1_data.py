@@ -75,6 +75,7 @@ class RacePage:
     length_m: int | None = None
     map_data: object | None = None
     map_view: bool = False
+    source: str = ''
 
     @property
     def away(self):

@@ -26,10 +26,11 @@
 | --- | --- |
 | Calendar, results, championship standings | `https://api.jolpi.ca/ergast/f1/` (Jolpica) |
 | Optional authenticated timing and race-control data | `https://api.openf1.org/v1/`; authentication via `https://api.openf1.org/token` |
+| Experimental free classification fallback | ESPN unofficial scoreboard (opt-in, no credentials; live running-order updates unverified) |
 | Circuit outlines | Offline MIT-licensed [geometry dataset](F1-CIRCUITS-LICENSE.md) |
 | F1 headlines | Motorsport.com RSS |
 
-See [F1 setup and provider requirements](F1-MOTORSPORT.md). Live data requires a provider account with suitable access; simulation uses no external data.
+See [F1 setup and provider requirements](F1-MOTORSPORT.md). Full live timing and telemetry require a provider account with suitable access. Experimental ESPN classification requires no account but still needs live-session validation; simulation uses no external data.
 
 ## Weather and news endpoints
 

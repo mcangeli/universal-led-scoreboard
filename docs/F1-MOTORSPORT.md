@@ -15,10 +15,19 @@ Formula 1 is a native sport, not an external plugin. It uses original, compact 6
 
 - [Jolpica F1](https://github.com/jolpica/jolpica-f1): calendar, UTC session times, driver/constructor standings and latest race classification; no credentials configured in ULS. Cached refresh defaults to 15 minutes.
 - [OpenF1 documentation](https://openf1.org/): optional authenticated live data: confirmed session status, positions/intervals, completed laps, tire compounds, race-control flags and approximate car locations. Live access requires an account with the appropriate subscription/permissions. Historical OpenF1 information is available under the provider's rules. ULS does not bundle or buy access.
+- **ESPN (experimental, opt-in):** keyless session classification fallback when OpenF1 is unavailable or returns no confirmed session. ESPN exposes individual session statuses and ordered competitor records; ULS does not assume access to gaps, tire compounds, race-control messages, or live car locations. This is an unofficial, undocumented endpoint, not a guaranteed supported API. Review applicable provider terms before enabling it.
 - [Circuit outlines](F1-CIRCUITS-LICENSE.md): small offline geometry dataset under the MIT license. Closest circuit is matched by schedule coordinates; unknown or unavailable outlines fall back to text. These geographic outlines are for pre-session screens and synthetic simulation only; live positions are never overlaid on them.
 - Motorsport.com publishes an F1 RSS feed for headlines. RSS, including its source attribution, follows the existing ULS news rules.
 
 Feeds and geometry are cached. Provider errors retain previously fetched calendar/standings/results. A failed live feed cannot hold live priority indefinitely: live snapshots expire after 90 seconds (relative to the selected delay). Missing live access never fabricates a live leaderboard from scheduled times. Optional spoiler delay buffers the displayed snapshots, including flags and session finals, for 0–120 seconds.
+
+### Configure the free ESPN fallback (experimental)
+
+In **Sports → Configure Sport → Formula 1**, enable **Experimental free ESPN classification fallback** and save. This is disabled by default for both new and existing installations until actual live behavior is verified. It does not require an OpenF1 account, a separate API key, or a paid subscription. A valid OpenF1 page always takes precedence, including its final and map.
+
+The worker polls only during the configured eligible session window, every 15 seconds (60 seconds after network errors). It matches session type and scheduled UTC time and requires explicit in-progress status and unique ordered driver records before entering live priority. It does not infer a live race from calendar times or the overall weekend status. The matrix identifies the source as **ESPN F1 LIVE** or **ESPN F1 FINAL**. Driver names may be shortened to fit the display; no gaps, tire compounds, team colors, flags or moving positions are manufactured. The existing delay, live rotation, and stale-snapshot expiry apply. The dashboard reports the timing source and why a live map is unavailable. Opting out immediately suppresses previously buffered ESPN pages.
+
+Observed provider responses for the completed 2026 Miami and Abu Dhabi weekends confirmed 22 ordered drivers per session, including sprint qualifying and sprint at Miami. The API has not been verified during a running session; it may expose a stale grid or change its format without notice. It remains experimental until real running-order changes, final transition and ordinary sports rotation are physically verified. A successful historical response or simulated session is not proof of live classification updates.
 
 ### How live maps work
 
@@ -62,6 +71,7 @@ Run `sudo systemctl daemon-reload` and `sudo systemctl restart uls-web.service`.
 Before merging/tagging v0.10.0:
 - Validate the synthetic session on the Pi 5 browser preview, then on the Pi 3 matrix. Test the normal and exclusive live priorities with another sport, and verify ordinary idle rotation resumes.
 - With simulation disabled, verify actual Jolpica responses, the next race/session time, geometry, championship tables and results on the Pi.
+- With OpenF1 credentials absent, opt into ESPN and verify that an actual session enters live priority, that multiple running-order changes appear, and that the board leaves live mode at the finish. Disable fallback if ESPN supplies only a frozen grid.
 - During an actual session, verify authenticated OpenF1 integration, flags, positions, gap/tire data, same-session map calibration and dot movement, and final/idle handoff. Automated tests mock the API and cannot confirm account permissions or a real live weekend.
 - Future enhancements: circuit weather, starting grid, pit/fastest-lap/overtake notifications and recorded historical session playback. None are implied by synthetic replay or static circuit outlines.
 

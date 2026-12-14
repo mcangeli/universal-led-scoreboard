@@ -12,7 +12,9 @@
 
 - Add OpenF1 account configuration to the authenticated Formula 1 settings: write-only username/password, private owner-only storage, optional sign-in test and removal, environment fallback, and immediate token refresh on account changes. Credentials remain separate from portable settings.
 
-Validation: the operator confirmed the first candidate's synthetic race simulation worked. Automated validation: 2,002 tests run (1,987 passed, 15 expected skips, no failures). Physical animated-map and authenticated real API validation pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md).
+- Add opt-in experimental ESPN classification fallback: no account required, explicit individual session status and ordered competitors, cached background polling, source/status diagnostics, and no synthetic gaps or map locations. Completed Miami and Abu Dhabi 2026 responses verified; actual live changes remain unverified.
+
+Validation: the operator confirmed the first candidate's synthetic race simulation worked. Automated validation: 2,012 tests run (1,997 passed, 15 expected skips, no failures). The operator confirmed the synthetic animated map now displays; actual OpenF1 and ESPN live-session validation is pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md).
 
 ## v0.9.10 (unreleased)
 

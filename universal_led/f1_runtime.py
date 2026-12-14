@@ -12,6 +12,7 @@ from urllib.request import Request, urlopen
 from .f1_data import (DriverRow, RacePage, schedule, standings, results,
                       live_rows, number, timestamp, UTC)
 from .f1_screen import render_page, render_alert
+from .f1_espn import ESPNF1
 from .f1_circuit import circuit_map
 from .f1_map import (MAP_PLAYBACK_DELAY, MAP_SAMPLE_WINDOW, car_position, demo_snapshot, finite,
                      geometry_from_lap, location_samples, map_snapshot)
@@ -26,7 +27,7 @@ DEFAULT_F1 = {
     'live_sessions': ['race', 'sprint', 'qualifying'],
     'exclusive': False, 'show_results': True, 'show_standings': True,
     'show_countdown': True, 'show_circuit': True, 'show_live_map': True, 'alerts': True,
-    'favorite_teams': [], 'replay': False,
+    'favorite_teams': [], 'replay': False, 'espn_fallback': False,
 }
 SESSION_WINDOWS = {'race': 4 * 3600, 'sprint': 2 * 3600, 'qualifying': 3 * 3600, 'practice': 2 * 3600}
 
@@ -252,11 +253,12 @@ class OpenF1:
 
 class F1Runtime:
     """Thread-safe native sport; fair rotation consumes immutable cached pages."""
-    def __init__(self, settings_getter, *, calendar=None, live=None, clock=time.time,
+    def __init__(self, settings_getter, *, calendar=None, live=None, espn=None, clock=time.time,
                  timezone_getter=lambda: 'UTC'):
         self.settings_getter = settings_getter
         self.calendar = calendar or Jolpica()
         self.live = live or OpenF1(clock=clock)
+        self.espn = espn or ESPNF1(fetch_json)
         self.clock, self.timezone_getter = clock, timezone_getter
         self.lock = RLock()
         self.sessions = ()
@@ -292,6 +294,8 @@ class F1Runtime:
                 map_status = 'No live session'
             elif page.demo:
                 map_status = 'DEMO circuit' if page.map_data and page.map_data.cars else 'Waiting for demo circuit'
+            elif page.source == 'ESPN':
+                map_status = 'ESPN timing only (no car locations)'
             elif page.map_data:
                 target = now-options['broadcast_delay']-MAP_PLAYBACK_DELAY
                 count = sum(car_position(car.samples,target) is not None for car in page.map_data.cars)
@@ -302,7 +306,8 @@ class F1Runtime:
             return {'state': 'error' if self.error else 'running' if self.last_success is not None else 'starting',
                     'games': len(self.sessions), 'last_success': self.last_success,
                     'error': self.error or self.live_error,
-                    'live_configured': self.live.available(), 'map_status': map_status}
+                    'live_configured': self.live.available(), 'map_status': map_status,
+                    'live_source': ('DEMO' if page.demo else page.source or 'OpenF1') if page else 'None'}
 
     def refresh_once(self):
         now = self.clock()
@@ -358,20 +363,39 @@ class F1Runtime:
                 candidates = [s for s in self.sessions if s.kind in options['live_sessions']
                               and s.starts <= now <= s.starts + SESSION_WINDOWS[s.kind]]
             session = max(candidates, key=lambda s: s.starts, default=None)
-            if session is not None and self.live.available():
+            if session is None:
+                with self.lock:
+                    self.live_error = None
+                    self.history.append((now, None, None))
+                return 1
+            page = signal = None
+            error = None
+            failed = False
+            openf1_available = self.live.available()
+            # Preserve the full timing/map provider when available. Only fall
+            # back after a missing snapshot or error, not a confirmed final.
+            if openf1_available:
                 try:
                     page, signal = self.live.refresh(session, include_map=options['show_live_map'])
-                    with self.lock:
-                        self.history.append((now, page, signal))
-                        self.live_error = None
                 except Exception as exc:
-                    with self.lock:
-                        self.live_error = 'OpenF1: ' + type(exc).__name__
-                    self.next_live = now + 60
+                    error = 'OpenF1: ' + type(exc).__name__
+                    failed = True
             else:
-                with self.lock:
-                    self.live_error = 'Live timing requires OpenF1 credentials' if session else None
-                    self.history.append((now, None, None))
+                error = 'Live timing requires OpenF1 credentials'
+            if page is None and options.get('espn_fallback'):
+                try:
+                    page, signal = self.espn.refresh(session, include_map=False)
+                    error = None if page is not None else 'ESPN: no confirmed session classification'
+                    failed = False
+                except Exception as exc:
+                    error = 'ESPN: ' + type(exc).__name__
+                    failed = True
+            with self.lock:
+                self.live_error = error
+                if not failed:
+                    self.history.append((now, page, signal))
+                if failed:
+                    self.next_live = now + 60
         return 1
 
     def run(self, stop):
@@ -424,6 +448,8 @@ class F1Runtime:
             self.live_updated, self.live_page, signal = self.history.popleft()
             self.signal = signal
         if self.live_updated is None or target - self.live_updated > LIVE_MAX_AGE:
+            return None, None
+        if self.live_page and self.live_page.source == 'ESPN' and not options.get('espn_fallback'):
             return None, None
         return self.live_page, self.signal
 
