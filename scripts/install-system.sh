@@ -69,6 +69,11 @@ else
 fi
 sudo chown -R uls:uls "$CONFIG" "$DATA"
 sudo find "$CONFIG" -type f -exec chmod 0600 {} +
+# Only a fresh install gets an automatic first-run guide. Resume and
+# dashboard upgrades must not reopen onboarding for existing boards.
+if (( ! RESUME )); then
+  (cd "$APP" && sudo -u uls "$VENV/bin/python" -m universal_led.onboarding --initialize "$CONFIG")
+fi
 sudo tee /etc/tmpfiles.d/uls.conf >/dev/null <<'EOF'
 d /run/uls 0755 uls uls -
 EOF

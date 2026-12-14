@@ -19,6 +19,8 @@ Reporting is disabled by default. No report is sent unless an administrator expl
 
 Opting out stops future requests and removes the local reporting ID; a request already in progress may finish. A participating installation is counted only within the relevant activity window, not as a verified physical board or a permanent registry.
 
+[Roadmap to v1.0](docs/V100-ROADMAP.md) · [Setup guide and health diagnostics (v0.11 development)](docs/SETUP-AND-HEALTH.md)
+
 ## Native plugins
 
 ULS includes a bundled **Hello World** reference screen and supports independently maintained native screen plugins through the dashboard Plugin Manager. New plugin authors should start with the [bundled Hello World walkthrough](plugins/hello-world/README.md) and [native plugin developer guide](docs/PLUGIN-DEVELOPMENT.md), which document TOML manifests, settings schemas, Python framebuffer rendering, GitHub publishing, testing and runtime limits. External plugin updates are separate from ULS Core updates. Plugins execute trusted Python code; the subprocess boundary is not a security sandbox.

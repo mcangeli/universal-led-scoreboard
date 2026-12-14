@@ -1,0 +1,36 @@
+# Road to ULS v1.0
+
+Status: v0.10.0 released on 2026-12-14; v0.11.0 in development. The goal is a dependable board that someone unfamiliar with ULS can install, configure, operate and maintain without developer assistance. Do not expand the sports list or change the display architecture just to reach 1.0.
+
+## v0.11.0 — User experience
+- Guided first-run setup: authenticated, resumable, skippable, and available voluntarily to existing boards. Use the existing Wi-Fi, time/weather, sport/favorites, matrix and reporting controls and their validation. Never change credentials, network settings, enable reporting or apply hardware changes simply by advancing the guide.
+- Read-only system health view: local service state, matrix intent vs service state, published frame age, temperature, memory, storage, network link, cached provider status and rotation capacity. Download a strictly allowlisted diagnostic report without secrets, addresses, raw errors, logs, favorites, provider URLs or display contents.
+- Improve catalog search, categories, previews and compatibility/update information. Preserve the existing plugin API v1 and settings across updates.
+- Consider display presets and temporary display override. Treat them as optional if they delay stability.
+
+## v0.12.0 — Reliability and compatibility
+- Audit authentication, privileged helpers, credential isolation, trusted plugin execution, updater safety and backup/restore. Subprocesses are fault isolation, not a security sandbox.
+- Test interrupted and failed updates, rollback, power cycling, offline startup and recovery, provider outages, stale caches, plugin failures and scheduler fairness.
+- Test clean Trixie 64-bit installs on spare SD cards for Pi 3 and Pi 5. Publish an evidence-based support matrix; additional boards and matrix dimensions are optional.
+- Review stable/development update channels and portable plugin configuration (no secrets or unreviewed execution).
+- Consolidate installation, setup, troubleshooting and plugin-development docs. Keep the owner's private website deployment documentation in its separate private repository.
+
+## v1.0.0-rc.1 — Feature freeze
+- Run full automated and integration suites and validate upgrades and clean installs on the supported hardware.
+- Seven-day continuous soak target on Pi 3 and Pi 5: monitor crashes/restarts, frame freshness, resource trends, provider recovery and idle/live priorities.
+- Validate live sports on actual games. Verify motorsport timing during real sessions when possible; if still unverified, keep it optional and expressly experimental.
+- Verify a new user can complete setup without developer intervention; check network recovery, brightness scheduling, plugin isolation, backup/restore and update failure recovery.
+- Review source licensing, public documentation, privacy notice and opt-in reporting; do not infer physical device counts from voluntary statistics.
+
+## v1.0.0 — General availability
+- Publish supported hardware and stable upgrade guidance, stable screen-plugin API, complete user documentation and known limitations.
+- Merge and tag only after release-candidate tests and operator validation. Keep the existing 64×32 target as the supported baseline.
+- Future work after 1.0: additional display sizes, additional sports, multi-board fleet features, richer interactive demos. No feature here is a promise of support.
+
+## Progress
+- [x] Public project website and isolated virtual demo.
+- [x] Optional installation reporting and v0.10.0 release.
+- [ ] v0.11.0 guided setup and health dashboard — initial implementation and automated validation complete; Pi and fresh-install checks pending.
+- [ ] Catalog and display UX refinements.
+- [ ] v0.12.0 audit, failure testing, clean-install certification.
+- [ ] v1.0 RC soak, physical validation and documentation.

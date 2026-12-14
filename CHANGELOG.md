@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.11.0 (development candidate)
+
+- Publish the v1.0 roadmap with onboarding, reliability, hardware qualification and feature-freeze gates.
+- Add an authenticated six-step guided setup. Fresh system installations open it automatically; existing installations can start it voluntarily. Save, defer and resume guide progress without resetting settings, changing Wi-Fi or enabling reporting.
+- Add a read-only health page covering services, frame freshness, local resources, network links, cached sports and news worker status, scheduler capacity, and plugin failure summaries. A local, allowlisted JSON report excludes credentials, identifiers, raw logs and private provider details.
+
+Validation: 2,051 tests run (2,036 passed, 15 expected skips, no failures). New tests cover authenticated routes, setup persistence, no configuration writes, the guide's front-end flow and report redaction. Physical and fresh-install validation pending.
+
 ## v0.10.0 (2026-12-14)
 
 - Native Formula 1 sport with an opt-in settings panel, local-time session countdowns, offline circuit maps, driver and constructor standings, latest race results and optional F1 news.
