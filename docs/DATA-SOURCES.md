@@ -20,7 +20,7 @@
 
 **Code references:** `universal_led/mlb_data.py`, `mlb_standings_feed.py`, `nhl_feed.py`, `nhl_standings_feed.py`, `nba_feed.py`, `nba_standings_feed.py`, `wnba_standings_feed.py`, `nfl_feed.py`, `nfl_standings_feed.py`, `soccer_data.py`, `mls_standings_feed.py`, `nwsl_standings_feed.py`, `football_standings_feed.py`. Scoreboard requests may add query parameters such as dates, seasons, or league identifiers. Some optional features may use additional detail endpoints not exhaustively captured in this table.
 
-## Formula 1 (v0.10.0 candidate)
+## Formula 1 (v0.10.0)
 
 | Feature | Provider |
 | --- | --- |
@@ -32,7 +32,7 @@
 
 See [F1 setup and provider requirements](F1-MOTORSPORT.md). Full live timing and telemetry require a provider account with suitable access. Experimental ESPN classification requires no account but still needs live-session validation; simulation uses no external data.
 
-## NASCAR Cup Series (v0.10.0 candidate)
+## NASCAR Cup Series (v0.10.0)
 
 | Feature | Provider |
 | --- | --- |

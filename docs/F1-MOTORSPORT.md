@@ -1,4 +1,4 @@
-# Formula 1 / v0.10.0 development candidate
+# Formula 1 / v0.10.0
 
 Formula 1 is a native sport, not an external plugin. It uses original, compact 64×32 screens and the existing ULS priority and fair-rotation rules. Existing installations migrate with F1 disabled. The package version remains the latest stable release until the candidate passes physical validation.
 
@@ -68,8 +68,7 @@ Run `sudo systemctl daemon-reload` and `sudo systemctl restart uls-web.service`.
 
 ## Release validation
 
-Before merging/tagging v0.10.0:
-- Validate the synthetic session on the Pi 5 browser preview, then on the Pi 3 matrix. Test the normal and exclusive live priorities with another sport, and verify ordinary idle rotation resumes.
+The operator confirmed Formula 1 operation on the development Pi and physical Pi 3, including the synthetic session and previously reported animated demo map. The final candidate preserved existing board functionality. Live-provider timing is released as experimental, not certified against a real live weekend. Continue the following validation when a real session is available:
 - With simulation disabled, verify actual Jolpica responses, the next race/session time, geometry, championship tables and results on the Pi.
 - With OpenF1 credentials absent, opt into ESPN and verify that an actual session enters live priority, that multiple running-order changes appear, and that the board leaves live mode at the finish. Disable fallback if ESPN supplies only a frozen grid.
 - During an actual session, verify authenticated OpenF1 integration, flags, positions, gap/tire data, same-session map calibration and dot movement, and final/idle handoff. Automated tests mock the API and cannot confirm account permissions or a real live weekend.

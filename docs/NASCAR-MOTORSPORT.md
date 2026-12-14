@@ -1,4 +1,4 @@
-# NASCAR Cup Series / v0.10.0 development candidate
+# NASCAR Cup Series / v0.10.0
 
 NASCAR Cup is a native sport alongside Formula 1 and the existing sports. It is disabled by default, including on migration. No account, paid subscription or additional Python package is required. O'Reilly Auto Parts Series and Craftsman Truck Series are not included in this first pass.
 
@@ -21,4 +21,4 @@ NASCAR Cup is a native sport alongside Formula 1 and the existing sports. It is 
 
 ## Remaining validation
 
-Validate the new settings, idle pages and simulation on the Pi 3 and Pi 5. The original F1 demo and all existing sports should still work. Confirm real ESPN live running order and final transition during the next Cup race before promoting the experimental live support to a verified feature. Formula 1's real-session validation is also pending. Do not merge/tag solely on the basis of synthetic or historical responses.
+The operator confirmed NASCAR and Formula 1 operation on the final candidate on the physical Pi 3, with existing board functionality preserved. The release includes experimental live classifications; confirm real ESPN live running order and final transition during the next Cup race before promoting this support to a verified feature. Formula 1's real-session validation is also pending. Simulation and historical results do not establish live timing or telemetry accuracy.

@@ -5,13 +5,13 @@ Universal LED Scoreboard is a Raspberry Pi application for a **64×32 RGB LED ma
 ## Features
 
 - **Sports:** MLB, NHL, NBA, WNBA, NFL, MLS, NWSL and English football (Premier League, Championship, League One and League Two).
-- **Motorsport (v0.10.0 candidate):** [Formula 1](docs/F1-MOTORSPORT.md) includes session countdowns, driver and constructor standings, race results, circuit outlines, optional live timing and race simulation. [NASCAR Cup Series](docs/NASCAR-MOTORSPORT.md) adds race countdowns, driver points, results, optional headlines, experimental keyless ESPN classifications and an animated synthetic oval.
+- **Motorsport (v0.10.0):** [Formula 1](docs/F1-MOTORSPORT.md) includes session countdowns, driver and constructor standings, race results, circuit outlines, experimental optional live timing and race simulation. [NASCAR Cup Series](docs/NASCAR-MOTORSPORT.md) adds race countdowns, driver points, results, optional headlines, experimental keyless ESPN classifications and an animated synthetic oval.
 - **Games:** Scheduled, live and final score screens, league-appropriate clocks and game details, favorites and multi-sport rotation.
 - **Priority:** Eligible live games take precedence over final/scheduled games and supplemental content, except for opt-in [scheduled plugin overrides](docs/PLUGIN-DEVELOPMENT.md#opt-in-scheduled-overrides-and-cached-providers-v096). Final and scheduled games return when no eligible live games remain; standings share idle slots with scheduled and final scores.
 - **Standings and alerts:** Configurable standings for MLB, NHL, NBA, WNBA, NFL, MLS, NWSL and English football, plus optional scoring notifications. Availability and detail depend on the upstream providers.
 - **Extras:** Configurable news sources, time and weather, team colors, brightness and matrix settings.
 - **Administration:** Browser dashboard, board preview, Wi-Fi management, service controls and preflight-tested software updates.
-- **Optional installation reporting (v0.10.0 candidate):** Off by default; administrators may choose to contribute to aggregate active-installation counts.
+- **Optional installation reporting (v0.10.0):** Off by default; administrators may choose to contribute to aggregate active-installation counts.
 
 ### Installation reporting and privacy
 

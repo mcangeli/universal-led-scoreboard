@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.10.0 (final release candidate; not tagged)
+## v0.10.0 (2026-12-14)
 
 - Native Formula 1 sport with an opt-in settings panel, local-time session countdowns, offline circuit maps, driver and constructor standings, latest race results and optional F1 news.
 - Optional authenticated OpenF1 timing for practice, qualifying, sprint and race, with paged driver positions, gaps, tire compounds, race-control alerts, spoiler delay and optional exclusive live priority.
@@ -26,13 +26,9 @@
 
 - Configure the official ULS receiver by default for new and existing installations without sending any report or generating an ID before explicit opt-in. Preserve consent and identity for existing opt-ins to that same recipient; empty or invalid overrides fail closed. Document infrastructure privacy limitations.
 
-Validation: the operator confirmed the first candidate's synthetic race simulation worked. Automated validation: 2,041 tests run (2,026 passed, 15 expected skips, no failures); all 90 public demo frames rendered. The operator confirmed successful reporting on the development Pi, deployed the initial Cloudflare rate limiting rule, and updated the Pi to the official-receiver candidate; final post-update endpoint and physical matrix checks are pending. The operator confirmed the synthetic animated map now displays; actual OpenF1 and ESPN live-session validation is pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md) and [NASCAR Cup setup and validation](docs/NASCAR-MOTORSPORT.md).
+- Sports and custom RSS news slots now advance to the next headline as soon as one horizontal scroll or paged pass finishes, using the remaining slot time without extending it for subsequent headlines. Feed positions remain independent across appearances, cache refreshes and live-game interruptions. Previously validated on the physical board (2026-12-11).
 
-## v0.9.10 (unreleased)
-
-- Sports and custom RSS news slots now advance to the next headline as soon as one horizontal scroll or paged pass finishes, using the remaining slot time without extending it for subsequent headlines. Feed positions remain independent across appearances, cache refreshes and live-game interruptions.
-
-Validation: 1,973 core tests run (1,958 passed, 15 expected skips, no failures). The operator confirmed the new headline rotation works on the physical board (2026-12-11).
+Validation: 2,041 automated tests run (2,026 passed, 15 expected skips, no failures); all 90 public demo frames rendered. The operator confirmed the development Pi and physical Raspberry Pi 3 installation, Formula 1 and NASCAR operation, heartbeat reporting and preservation of existing functionality (2026-12-14). The rate-limit-protected public endpoint rejected malformed heartbeats and returned aggregate statistics after updating. **Actual live OpenF1 and ESPN motorsport sessions remain experimental and unverified** until the next races; the published release does not claim live-provider validation. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md) and [NASCAR Cup setup and validation](docs/NASCAR-MOTORSPORT.md).
 
 ## v0.9.9 (2026-12-10)
 
