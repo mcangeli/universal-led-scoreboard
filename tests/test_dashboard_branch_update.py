@@ -37,8 +37,9 @@ class DashboardBranchUpdateTests(unittest.TestCase):
 
     def test_branch_request_cleared_on_early_failure(self):
         script = (ROOT / "scripts" / "uls-update").read_text()
-        self.assertLess(script.index("trap 'rm -f"), script.index("as_owner git ls-remote"))
-        self.assertIn('cleanup; rm -f "$REQUEST"', script)
+        self.assertNotIn('target-branch', script)
+        self.assertIn('TARGET="$ULS_UPDATE_BRANCH"', script)
+        self.assertLess(script.index('flock -n 9'), script.index('as_owner git ls-remote'))
 
     def test_installer_defaults_to_main_and_applies_matrix_config(self):
         script = (ROOT / "scripts" / "install-system.sh").read_text()

@@ -1869,7 +1869,7 @@ async function refreshUpdateProgress(){
    logElement.textContent=nextText;
    logElement.scrollTop=pinned?logElement.scrollHeight:oldScroll;
   }
-  const wasRunning=updateRunning;updateRunning=data.status==='running';
+  const wasRunning=updateRunning;updateRunning=data.status==='running'||data.status==='scheduled';
   if(updateRunning)document.getElementById('install-update').disabled=true;
   if(wasRunning&&!updateRunning){
    updateBranchData=null;updateAvailable=false;
@@ -2521,20 +2521,8 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
                 except (OSError,ValueError,subprocess.CalledProcessError,subprocess.TimeoutExpired):
                     self.send_json(503,{'error':'Update check unavailable; verify the privileged helper'})
             elif path=='/api/update/progress':
-                root=Path('/var/lib/uls/update')
-                try:
-                    state=(root/'status').read_text(encoding='utf-8').strip()
-                    # Keep complete updater output available in the dashboard. Cap at
-                    # 2 MiB to avoid unbounded response sizes on broken installs.
-                    log_path=root/'latest.log'
-                    with log_path.open('rb') as stream:
-                        log=stream.read(2 * 1024 * 1024 + 1)
-                    if len(log)>2 * 1024 * 1024:
-                        log=log[:2 * 1024 * 1024]+b'\\n[Log exceeds 2 MiB; view complete file over SSH.]'
-                    log=log.decode('utf-8', errors='replace')
-                except OSError:
-                    state,log='not started',''
-                self.send_json(200,{'status':state,'log':log})
+                from .update_progress import read_progress
+                self.send_json(200,read_progress())
             elif path=='/api/standings/diagnostics':
                 if standings_status is None:
                     self.send_json(503,{'error':'Standings diagnostics not connected to running service'})
@@ -2814,18 +2802,13 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
                 if path=='/api/update/install':
                     import re
                     branch=data.get('branch') if isinstance(data,dict) else None
-                    if data.get('confirm') is not True or not isinstance(branch,str) or not re.fullmatch(r'[A-Za-z0-9._/-]{1,160}',branch) or '..' in branch or branch.startswith('/') or branch.endswith('/'):
+                    if not isinstance(data,dict) or set(data)!={'confirm','branch'} or data.get('confirm') is not True or not isinstance(branch,str) or not re.fullmatch(r'[A-Za-z0-9._/-]{1,160}',branch) or '..' in branch or branch.startswith('/') or branch.endswith('/'):
                         raise ValueError('Explicit confirmation and valid branch required')
                     try:
                         subprocess.run(['sudo','-n','/usr/local/libexec/uls-update-select'],
-                                       input=branch,text=True,capture_output=True,timeout=5,check=True)
+                                       input=branch,text=True,capture_output=True,timeout=12,check=True)
                     except (OSError,subprocess.TimeoutExpired,subprocess.CalledProcessError):
-                        self.send_json(503,{'error':'Unable to select update branch'});return
-                    try:
-                        subprocess.run(['sudo','-n','/usr/local/libexec/uls-update-launch'],capture_output=True,text=True,timeout=10,check=True)
-                    except (OSError,subprocess.TimeoutExpired,subprocess.CalledProcessError):
-                        self.send_json(503,{'error':'Update could not be scheduled; check service logs or concurrent update'})
-                        return
+                        self.send_json(503,{'error':'Update could not be scheduled; check service logs or concurrent update'});return
                     self.send_json(202,{'ok':True,'message':'Update scheduled'})
                     return
                 if path=='/api/service/restart':

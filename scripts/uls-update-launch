@@ -3,4 +3,5 @@ set -Eeuo pipefail
 [[ $# -eq 0 ]] || exit 2
 [[ $EUID -eq 0 ]] || exit 1
 # Unique unit name prevents duplicate concurrent launches.
-exec /usr/bin/systemd-run --quiet --collect --unit=uls-dashboard-update --property=Type=exec /usr/local/libexec/uls-update-worker
+echo "Select an update branch through the dashboard or run sudo ulsctl update." >&2
+exit 2

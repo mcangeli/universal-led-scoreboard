@@ -2,6 +2,15 @@
 
 **Status note (historical v0.8.0 release candidate):** Dashboard-driven updates have been exercised on Raspberry Pi installations with preflight test rejection and successful fast-forward installation. Candidate failures leave the installed commit and persistent configuration unchanged. The updater retains progress logs across dashboard restarts; branch selection and compatibility checks are implemented. The documented original design and acceptance checklist below are historical specifications, **not proof that every failure/rollback scenario has been tested**. Consult [CHANGELOG](../CHANGELOG.md) for current acceptance evidence. Portable backup export/import is managed separately from the updater, under Dashboard → Maintenance tools; its recovery snapshot does not replace a full software rollback.
 
+## Current v0.12 development design
+
+- `/var/lib/uls-update` is owned by root and readable by the `uls` group (0750). It contains the shared CLI/dashboard lock, status and bounded-readable latest log. The web-writable data and frame directories are not used for privileged update state. Existing v0.11 logs remain in `/var/lib/uls/update`; they are not imported or manipulated by privileged migration code. The first job after migration initializes the new progress log.
+- Authenticated, anti-CSRF-protected dashboard installation validates a branch and invokes one argument-free sudo helper (`uls-update-select`), passing only the branch via stdin. The helper schedules the uniquely named systemd unit with that branch bound to the job. There is no separate mutable target-request file; the old launcher no longer has sudo permission. Direct CLI updates share the lock and use the installed branch.
+- The worker performs the existing descendant/fast-forward and candidate-test checks before checkout. It retains the lock across changes and rollback. CLI updates remain synchronous. The browser reads the durable status plus current job state; an inactive/failed unit with unfinished progress is reported as interrupted and the log remains available.
+- The first migration from v0.11 is still performed by the installed v0.11 updater; the new paths and helpers apply to subsequent updates. Interruption reporting is not a substitute for restoring a known-good installation. Real systemd and Pi upgrade/rollback validation remain pending.
+
+The original design below is retained for historical context.
+
 ## Original design: user experience
 
 A **Software Updates** section in System and a compact Dashboard status display:

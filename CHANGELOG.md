@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.12.0 (development candidate)
+
+- Harden dashboard and CLI update coordination: root-owned update status, logs and shared lock outside the runtime/data directories writable by the web service. Bind the validated branch to a single detached systemd job rather than a separate mutable target request; retire the redundant sudo launcher. Preserve historical logs in their old location without copying them into the privileged state directory.
+- Detect interrupted persisted update jobs using the observed systemd service state, keeping the previous log available without rewriting it or claiming recovery. Root-only updater state migration, actual systemd scheduling, interrupted upgrades and rollback on hardware still require validation.
+
+Validation: 2,081 tests run (2,066 passed, 15 expected skips, no failures). Added isolated lock/job scheduling, failed launch, bounded progress and interrupted-state regressions.
+
 ## v0.11.0 (2026-12-14)
 
 - Publish the v1.0 roadmap with onboarding, reliability, hardware qualification and feature-freeze gates.

@@ -1,6 +1,6 @@
 # Road to ULS v1.0
 
-Status: v0.11.0 released on 2026-12-14; next milestone is v0.12.0 reliability and compatibility. The goal is a dependable board that someone unfamiliar with ULS can install, configure, operate and maintain without developer assistance. Do not expand the sports list or change the display architecture just to reach 1.0.
+Status: v0.11.0 released on 2026-12-14; v0.12.0 reliability and compatibility is in development. The goal is a dependable board that someone unfamiliar with ULS can install, configure, operate and maintain without developer assistance. Do not expand the sports list or change the display architecture just to reach 1.0.
 
 ## v0.11.0 — User experience
 - Guided first-run setup: authenticated, resumable, skippable, and available voluntarily to existing boards. Use the existing Wi-Fi, time/weather, sport/favorites, matrix and reporting controls and their validation. Never change credentials, network settings, enable reporting or apply hardware changes simply by advancing the guide.
@@ -36,4 +36,5 @@ Status: v0.11.0 released on 2026-12-14; next milestone is v0.12.0 reliability an
 - [x] Catalog search, categories, static previews and advisory compatibility/update status — implemented and automated tests passed. Individual on-device catalog actions remain to be checked during reliability qualification.
 - [x] Brightness presets and temporary brightness override — automated tests and operator-confirmed physical override.
 - [ ] v0.12.0 audit, failure testing, clean-install certification.
+  - Updater job isolation, root-owned state and interruption visibility: initial development implementation; test on real systemd and during an actual upgrade before release.
 - [ ] v1.0 RC soak, physical validation and documentation.

@@ -8,10 +8,30 @@ if (( EUID != 0 )); then
   echo "Run: sudo ulsctl update" >&2
   exit 1
 fi
+STATE=/var/lib/uls-update
+# A single root-owned lock protects both direct CLI updates and dashboard jobs.
+# The worker passes its already-locked inherited file descriptor.
+install -d -o root -g uls -m 0750 "$STATE"
+if [[ $# -eq 1 && "$1" == --worker-lock ]]; then
+  [[ -n "${ULS_UPDATE_BRANCH:-}" ]] || exit 2
+  flock -n 9 || { echo "Update lock unavailable."; exit 1; }
+  TARGET="$ULS_UPDATE_BRANCH"
+elif [[ $# -eq 0 ]]; then
+  old_umask=$(umask); umask 077; exec 9<>"$STATE/lock"; umask "$old_umask"
+  flock -n 9 || { echo "An update is already running."; exit 1; }
+  # The worker can be active but still waiting for the selector to release
+  # the lock. Do not let a direct CLI invocation jump ahead of that job.
+  if systemctl is-active --quiet uls-dashboard-update.service; then
+    echo "A dashboard update has been scheduled."; exit 1
+  fi
+  TARGET=""
+else
+  echo "Usage: sudo ulsctl update" >&2; exit 2
+fi
 [[ -d "$APP/.git" && -x "$VENV/bin/python" ]] || { echo "Missing ULS checkout or Python environment" >&2; exit 1; }
 OWNER=$(stat -c %U "$APP")
 [[ "$OWNER" != root ]] || { echo "Refusing to run git as root: /opt/uls/app must belong to an installer user" >&2; exit 1; }
-as_owner() { runuser -u "$OWNER" -- "$@"; }
+as_owner() { runuser -u "$OWNER" -- "$@" 9>&-; }
 cd "$APP"
 BRANCH=$(as_owner git branch --show-current)
 [[ -n "$BRANCH" && "$BRANCH" != HEAD ]] || { echo "A checked-out branch is required for updates." >&2; exit 1; }
@@ -19,17 +39,13 @@ BRANCH=$(as_owner git branch --show-current)
 echo "Checking remote branches..."
 OLD=$(as_owner git rev-parse HEAD)
 OLD_BRANCH="$BRANCH"
-REQUEST=/var/lib/uls/update/target-branch
-# Consume each selection exactly once, including when validation or tests fail.
-trap 'rm -f "$REQUEST"' EXIT
-if [[ -f "$REQUEST" ]]; then
-  TARGET=$(cat "$REQUEST")
+if [[ -n "$TARGET" ]]; then
   [[ "$TARGET" =~ ^[a-zA-Z0-9._/-]{1,160}$ && "$TARGET" != *..* && "$TARGET" != /* && "$TARGET" != */ ]] || { echo "Invalid requested branch" >&2; exit 1; }
   BRANCH="$TARGET"
 fi
 NEW=$(as_owner git ls-remote --exit-code "$REMOTE" "refs/heads/$BRANCH" | awk 'NR==1{print $1}')
 [[ "$NEW" =~ ^[a-f0-9]{40}$ ]] || { echo "Target branch unavailable" >&2; exit 1; }
-if [[ "$OLD" == "$NEW" && "$OLD_BRANCH" == "$BRANCH" ]]; then rm -f "$REQUEST"; echo "Already up to date ($OLD)."; exit 0; fi
+if [[ "$OLD" == "$NEW" && "$OLD_BRANCH" == "$BRANCH" ]]; then echo "Already up to date ($OLD)."; exit 0; fi
 echo "Fetching selected branch $BRANCH..."
 as_owner git fetch "$REMOTE" "$BRANCH"
 [[ "$(as_owner git rev-parse FETCH_HEAD)" == "$NEW" ]] || { echo "Remote branch changed during update; retry." >&2; exit 1; }
@@ -40,7 +56,7 @@ as_owner git merge-base --is-ancestor "$OLD" "$NEW" || {
 }
 STAGE=$(as_owner mktemp -d /tmp/uls-update.XXXXXXXX)
 cleanup() { as_owner git -C "$APP" worktree remove --force "$STAGE" >/dev/null 2>&1 || true; as_owner rm -rf -- "$STAGE"; }
-trap 'cleanup; rm -f "$REQUEST"' EXIT
+trap cleanup EXIT
 as_owner git worktree add --detach "$STAGE" "$NEW"
 echo "Checking candidate compatibility..."
 for required in scripts/uls-update scripts/uls-update-select scripts/uls-update-status scripts/uls-matrix-control scripts/install-dashboard-update-helper.sh scripts/install-dashboard-restart-helper.sh; do
@@ -58,8 +74,8 @@ rollback() {
   if ! as_owner git reset --hard "$OLD"; then
     echo "CRITICAL: Could not restore Git checkout automatically." >&2
   fi
-  rm -f "$REQUEST"
   install -m 755 "$APP/scripts/ulsctl" /usr/local/bin/ulsctl || true
+  install -m 755 "$APP/scripts/uls-update" /usr/local/bin/uls-update || true
   bash "$APP/scripts/install-dashboard-update-helper.sh" || true
   bash "$APP/scripts/install-dashboard-restart-helper.sh" || true
   bash "$APP/scripts/install-wifi-scan-helper.sh" || true
@@ -108,7 +124,6 @@ for i in {1..20}; do
   sleep 1
 done
 curl --fail --silent --output /dev/null --max-time 2 http://127.0.0.1:8080/
-rm -f "$REQUEST"
 trap - ERR
 echo "ULS updated successfully: $OLD -> $NEW"
 echo "Settings in /etc/uls and persistent data in /var/lib/uls were untouched."

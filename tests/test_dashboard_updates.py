@@ -17,7 +17,8 @@ class DashboardUpdateTests(unittest.TestCase):
         self.assertIn("elif path=='/api/update/progress':", source)
         self.assertIn("if path=='/api/update/install':", source)
         self.assertIn("if data != {'confirm':True}:", source)
-        self.assertIn("['sudo','-n','/usr/local/libexec/uls-update-launch']", source)
+        self.assertIn("['sudo','-n','/usr/local/libexec/uls-update-select']", source)
+        self.assertNotIn("['sudo','-n','/usr/local/libexec/uls-update-launch']", source)
         self.assertIn("['sudo','-n','/usr/local/libexec/uls-update-status']", source)
         self.assertIn("'X-Configurator-Token':token", source)
 
@@ -38,7 +39,7 @@ class DashboardUpdateTests(unittest.TestCase):
         self.assertIn('refreshUpdateProgress()', source)
 
     def test_detached_job_survives_web_restart(self):
-        source = (ROOT / 'scripts' / 'uls-update-launch').read_text()
+        source = (ROOT / 'scripts' / 'uls-update-select').read_text()
         self.assertIn('systemd-run', source)
         self.assertIn('uls-dashboard-update', source)
 
