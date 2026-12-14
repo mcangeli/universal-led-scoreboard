@@ -5,6 +5,7 @@ APP=/opt/uls/app
 VENV=/opt/uls/venv
 CONFIG=/etc/uls
 DATA=/var/lib/uls
+WEB_UNIT=/etc/systemd/system/uls-web.service
 BRANCH=main
 MODE=emulator
 RESUME=0
@@ -44,7 +45,11 @@ echo "Creating system account and directories..."
 id uls >/dev/null 2>&1 || sudo useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin uls
 sudo install -d -o "$USER" -g "$(id -gn)" -m 0755 /opt/uls
 if (( ! RESUME )); then sudo install -d -o "$USER" -g "$(id -gn)" -m 0755 "$APP"; fi
-sudo install -d -o uls -g uls -m 0700 "$CONFIG" "$CONFIG/secrets" "$DATA"
+sudo install -d -o uls -g uls -m 0700 "$CONFIG" "$DATA"
+# The hotspot provisioner owns this directory; never temporarily grant it
+# to the installer or web service (including on --resume).
+if sudo test -L "$CONFIG/secrets"; then echo "Unsafe secrets directory." >&2; exit 1; fi
+sudo install -d -o root -g root -m 0700 "$CONFIG/secrets"
 sudo install -d -o uls -g uls -m 0700 "$DATA/plugins"
 sudo install -d -o uls -g uls -m 0755 /run/uls
 echo "Cloning scoreboard..."
@@ -58,20 +63,29 @@ fi
 "$VENV/bin/python" -m pip install --upgrade pip
 echo "Running baseline tests..."
 (cd "$APP" && "$VENV/bin/python" -m unittest discover -s tests -p 'test_*.py')
-if (( RESUME )); then
+# Keep the privileged hotspot directory out of permission repair, including
+# resumes after hotspot provisioning. Web-owned state is repaired separately.
+sudo find "$CONFIG" -mindepth 1 -path "$CONFIG/secrets" -prune -o -exec chown -h uls:uls {} +
+sudo find "$CONFIG" -mindepth 1 -path "$CONFIG/secrets" -prune -o -type f -exec chmod 0600 {} +
+sudo chown -R uls:uls "$DATA"
+# Resume can occur after the test suite but before initial password creation.
+# Preserve existing credentials; reject empty or nonregular files.
+NEW_ADMIN=0
+if sudo test -L "$CONFIG/admin.json"; then
+  echo "Unsafe administrator credential file; inspect before resuming." >&2; exit 1
+elif sudo test -e "$CONFIG/admin.json"; then
+  sudo test -f "$CONFIG/admin.json" && sudo test -s "$CONFIG/admin.json" || {
+    echo "Existing administrator credential file invalid; inspect before resuming." >&2; exit 1;
+  }
   echo "Preserving existing administrator credentials and configuration."
 else
   echo "Set administrator password (12 or more characters)."
-  sudo chown "$USER:$(id -gn)" "$CONFIG"
-  # Secrets directory must be writable during first-time credential setup.
-  sudo chown "$USER:$(id -gn)" "$CONFIG/secrets"
-  (cd "$APP" && "$VENV/bin/python" -m universal_led.configurator --config-dir "$CONFIG" --set-admin-password)
+  (cd "$APP" && sudo -u uls "$VENV/bin/python" -m universal_led.configurator --config-dir "$CONFIG" --set-admin-password)
+  NEW_ADMIN=1
 fi
-sudo chown -R uls:uls "$CONFIG" "$DATA"
-sudo find "$CONFIG" -type f -exec chmod 0600 {} +
-# Only a fresh install gets an automatic first-run guide. Resume and
-# dashboard upgrades must not reopen onboarding for existing boards.
-if (( ! RESUME )); then
+# Resume before the first service is installed still belongs to first-run.
+# Initialization is idempotent and preserves completed/deferred guide state.
+if (( ! RESUME || NEW_ADMIN )) || [[ ! -e "$WEB_UNIT" ]]; then
   (cd "$APP" && sudo -u uls "$VENV/bin/python" -m universal_led.onboarding --initialize "$CONFIG")
 fi
 sudo tee /etc/tmpfiles.d/uls.conf >/dev/null <<'EOF'

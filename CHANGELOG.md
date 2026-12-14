@@ -7,7 +7,10 @@
 
 - Make selective portable settings restores recoverable after process or power interruption: serialize portable writes, durably record and checksum the original configuration before replacement, and replay interrupted transactions at web-service startup. Reject corrupt or unsafe recovery snapshots before changing any files; preserve the journal for manual diagnosis. Hardware, network and administrator settings remain outside the transaction.
 
-Validation: 2,087 tests run (2,072 passed, 15 expected skips, no failures). Added isolated update job scheduling, failed launch, bounded progress, interrupted-state and actual subprocess-exit restore/recovery regressions. Real Raspberry Pi filesystem and restart validation remains pending.
+- Verify the previous Git branch and commit before running any rollback helpers, report independent rollback failures explicitly, and require two successful local HTTP health checks with an active web service. Attempt recovery on graceful interruption during installation; abrupt power loss or forced termination during a software upgrade still requires manual diagnosis.
+- Make early installer resume prompt for missing administrator credentials and initialize the first-run guide when appropriate without resetting existing credentials or guide progress. Keep the hotspot secret directory outside web-owned permission repair; preserve the existing recovery profile and repair historical hotspot secret ownership.
+
+Validation: 2,104 tests run (2,089 passed, 15 expected skips, no failures). Includes temporary real Git rollback repositories, failed rollback steps, readiness failures, simulated installer resume, and abrupt subprocess-exit settings restore/recovery tests. Operator confirmed the initial v0.12 development upgrade on scorbrd-dev (prior candidate 060c8de). Real rollback, fresh-card installation and restart/restore validation remain pending.
 
 ## v0.11.0 (2026-12-14)
 

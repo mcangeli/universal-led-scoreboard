@@ -31,7 +31,7 @@ For browser-only testing without an LED matrix:
 bash scripts/install-system.sh --mode emulator
 ```
 
-For a deliberate candidate-branch installation, check out that branch and pass the same name with `--branch BRANCH`; the installer defaults to `main` regardless of the local checkout. For an interrupted installation, see `--resume` and verify the original branch/mode first.
+For a deliberate candidate-branch installation, check out that branch and pass the same name with `--branch BRANCH`; the installer defaults to `main` regardless of the local checkout. For an interrupted installation, verify the original branch/mode first, then repeat the same install command with `--resume`. Resume requires the existing checkout and virtual environment to be present. It preserves existing administrator credentials and guide progress; if password creation was not reached, it prompts for the initial password. If the credential file is empty, nonregular, or a symlink, resume stops for local diagnosis rather than overwriting it. The dedicated hotspot secrets directory remains root-owned.
 
 The installer will prompt for an administrator password (minimum 12 characters), execute the tests, install restricted dashboard restart/update helpers, and enable system services. After installation, the System page provides **Check for Updates** and **Install Update** controls with a persisted update log. Dashboard updates have been validated on the existing Pi 3 installation; fresh-image emulator provisioning has now been verified on Raspberry Pi 5, while physical-driver provisioning remains to be checked. The physical mode compiles the RGB matrix driver and uses default mapping `adafruit-hat`, brightness `40`, GPIO slowdown `4`. These defaults are hardware-specific and must be checked before physical testing. Keep the panel's power supply disconnected while assembling wiring.
 
@@ -60,7 +60,7 @@ sudo ulsctl status
 sudo ulsctl logs
 ```
 
-The updater fetches and tests candidate code before changing the installed checkout, verifies branch ancestry and required helpers, synchronizes management tools, reconciles the matrix with its saved enabled state, and checks the web endpoint. A failed post-checkout update attempts rollback; early validation failures leave the running installation unchanged.
+The updater fetches and tests candidate code before changing the installed checkout, verifies branch ancestry and required helpers, synchronizes management tools, reconciles the matrix with its saved enabled state, and checks the web endpoint. A failed post-checkout update attempts rollback; early validation failures leave the running installation unchanged. Starting with v0.12.0, rollback verifies the previous branch, commit and clean tree before reinstalling previous helpers. It distinguishes a completed rollback from an incomplete one, and checks the web service and local health endpoint twice. Graceful termination during installation attempts recovery; a sudden power loss or forced termination can still interrupt a software upgrade. If progress reports interruption or incomplete rollback, preserve the update log and check `sudo ulsctl status`, `sudo ulsctl logs` and the installed commit before retrying. Do not force-reset or reinstall on a working card merely to test failure recovery.
 
 ## Hardware and acceptance testing
 

@@ -36,6 +36,7 @@ Status: v0.11.0 released on 2026-12-14; v0.12.0 reliability and compatibility is
 - [x] Catalog search, categories, static previews and advisory compatibility/update status — implemented and automated tests passed. Individual on-device catalog actions remain to be checked during reliability qualification.
 - [x] Brightness presets and temporary brightness override — automated tests and operator-confirmed physical override.
 - [ ] v0.12.0 audit, failure testing, clean-install certification.
-  - Updater job isolation, root-owned state and interruption visibility: initial development implementation; test on real systemd and during an actual upgrade before release.
+  - Updater job isolation, root-owned state and interruption visibility: initial candidate installed successfully on the development Pi; the next upgrade exercises the updated systemd worker. Failed-upgrade rollback and readiness now tested with isolated real Git repositories; hardware failure validation remains pending.
+  - Installer resume: missing credentials and first-run progress, plus hotspot permission isolation covered in simulated installer tests; fresh-card installation still required.
   - Durable portable settings restore: automatic rollback after an interrupted process, tested with abrupt subprocess exits and interrupted recovery. Real Raspberry Pi restart/restore validation remains pending.
 - [ ] v1.0 RC soak, physical validation and documentation.

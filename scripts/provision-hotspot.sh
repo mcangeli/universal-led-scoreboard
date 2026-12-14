@@ -5,7 +5,12 @@ set -Eeuo pipefail
 PROFILE=Universal-LED-Setup
 SECRET_DIR=/etc/uls/secrets
 SECRET_FILE="$SECRET_DIR/hotspot-password"
+[[ ! -L "$SECRET_DIR" ]] || { echo "Unsafe recovery secret directory" >&2; exit 1; }
 install -d -o root -g root -m 0700 "$SECRET_DIR"
+[[ ! -L "$SECRET_FILE" ]] || { echo "Unsafe recovery secret file" >&2; exit 1; }
+if [[ -e "$SECRET_FILE" && ! -f "$SECRET_FILE" ]]; then
+  echo "Invalid recovery secret file" >&2; exit 1
+fi
 if [[ ! -f "$SECRET_FILE" ]]; then
   umask 077
   python3 - "$SECRET_FILE" <<'PY'
@@ -17,6 +22,8 @@ fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
 with os.fdopen(fd,'w') as f: f.write(password+'\n')
 PY
 fi
+# Correct historical resume ownership without regenerating the password.
+chown -h root:root "$SECRET_FILE"
 chmod 0600 "$SECRET_FILE"
 NEW_PROFILE=0
 if ! nmcli -g connection.id connection show "$PROFILE" >/dev/null 2>&1; then

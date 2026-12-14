@@ -66,34 +66,87 @@ echo "Checking candidate code before changing the installation..."
 as_owner "$VENV/bin/python" -m compileall -q "$STAGE/universal_led" "$STAGE/tests"
 (cd "$STAGE" && as_owner env PYTHONPATH="$STAGE" "$VENV/bin/python" -m unittest discover -s tests -p 'test_*.py')
 echo "Tests passed. Installing fast-forward..."
+# Require two consecutive successful service/HTTP checks, rather than treating
+# a successful restart or a redirect to the login page as readiness.
+wait_for_web() {
+  local consecutive=0 code i
+  for i in {1..20}; do
+    if systemctl is-active --quiet uls-web.service &&
+        code=$(curl --noproxy '*' --fail --silent --output /dev/null --write-out '%{http_code}' --max-time 2 http://127.0.0.1:8080/health) &&
+        [[ "$code" == 200 ]]; then
+      consecutive=$((consecutive + 1))
+      if (( consecutive >= 2 )); then return 0; fi
+    else
+      consecutive=0
+    fi
+    sleep 1
+  done
+  return 1
+}
 rollback() {
-  local failed_status=$?
+  local failed_status=${1:-$?}
+  local rollback_failed=0 current_branch restored_head restored_branch restored_status matrix_units
   trap - ERR
+  # Avoid recursively entering rollback on a second graceful stop.
+  trap '' INT TERM
   echo "Update failed (exit $failed_status). Restoring $OLD..." >&2
-  if [[ "$(as_owner git branch --show-current)" != "$OLD_BRANCH" ]]; then as_owner git checkout -f "$OLD_BRANCH" || true; fi
-  if ! as_owner git reset --hard "$OLD"; then
-    echo "CRITICAL: Could not restore Git checkout automatically." >&2
+  # Never install or run privileged helper scripts from an unverified tree.
+  if ! current_branch=$(as_owner git branch --show-current); then
+    echo "CRITICAL: Could not identify Git checkout. No rollback helpers executed." >&2
+    exit "$failed_status"
   fi
-  install -m 755 "$APP/scripts/ulsctl" /usr/local/bin/ulsctl || true
-  install -m 755 "$APP/scripts/uls-update" /usr/local/bin/uls-update || true
-  bash "$APP/scripts/install-dashboard-update-helper.sh" || true
-  bash "$APP/scripts/install-dashboard-restart-helper.sh" || true
-  bash "$APP/scripts/install-wifi-scan-helper.sh" || true
-  bash "$APP/scripts/install-wifi-control-helper.sh" || true
+  if [[ "$current_branch" != "$OLD_BRANCH" ]]; then
+    if ! as_owner git checkout -f "$OLD_BRANCH"; then
+      echo "CRITICAL: Could not restore Git branch. No rollback helpers executed." >&2
+      exit "$failed_status"
+    fi
+  fi
+  if ! as_owner git reset --hard "$OLD" ||
+      ! restored_head=$(as_owner git rev-parse HEAD) || [[ "$restored_head" != "$OLD" ]] ||
+      ! restored_branch=$(as_owner git branch --show-current) || [[ "$restored_branch" != "$OLD_BRANCH" ]] ||
+      ! restored_status=$(as_owner git status --porcelain) || [[ -n "$restored_status" ]]; then
+    echo "CRITICAL: Could not verify restored Git checkout. No rollback helpers executed." >&2
+    exit "$failed_status"
+  fi
+  # Run all independent recovery steps, but never hide a failure.
+  attempt() {
+    if ! "$@"; then
+      echo "Rollback step failed: $*" >&2
+      rollback_failed=1
+    fi
+  }
+  attempt install -m 755 "$APP/scripts/ulsctl" /usr/local/bin/ulsctl
+  attempt install -m 755 "$APP/scripts/uls-update" /usr/local/bin/uls-update
+  attempt bash "$APP/scripts/install-dashboard-update-helper.sh"
+  attempt bash "$APP/scripts/install-dashboard-restart-helper.sh"
+  attempt bash "$APP/scripts/install-wifi-scan-helper.sh"
+  attempt bash "$APP/scripts/install-wifi-control-helper.sh"
   # Restore maintenance helper code only if it supported the private display.
   # Otherwise disable the newly introduced timers; never change active profiles.
   if [[ -f "$APP/universal_led/wifi_setup_status.py" ]]; then
-    bash "$APP/scripts/install-wifi-hotspot-maintenance.sh" || true
+    attempt bash "$APP/scripts/install-wifi-hotspot-maintenance.sh"
   else
-    systemctl disable --now universal-led-wifi-maintain.timer universal-led-wifi-display.timer || true
+    attempt systemctl disable --now universal-led-wifi-maintain.timer universal-led-wifi-display.timer
   fi
   # Avoid provisioning or changing network profiles during rollback.
-  systemctl restart uls-web.service || true
-  if systemctl list-unit-files uls-matrix.service --no-legend 2>/dev/null | grep -q uls-matrix.service; then bash "$APP/scripts/uls-matrix-control" apply || true; fi
-  echo "Rollback attempted; check: sudo ulsctl status" >&2
+  attempt systemctl restart uls-web.service
+  if ! matrix_units=$(systemctl list-unit-files uls-matrix.service --no-legend); then
+    echo "Rollback step failed: could not determine matrix service state" >&2
+    rollback_failed=1
+  elif grep -q uls-matrix.service <<< "$matrix_units"; then
+    attempt bash "$APP/scripts/uls-matrix-control" apply
+  fi
+  attempt wait_for_web
+  if (( rollback_failed )); then
+    echo "CRITICAL: Rollback incomplete; check: sudo ulsctl status; sudo ulsctl logs" >&2
+  else
+    echo "Rollback completed; previous checkout and web readiness verified." >&2
+  fi
   exit "$failed_status"
 }
 trap rollback ERR
+trap 'rollback 130' INT
+trap 'rollback 143' TERM
 if [[ "$BRANCH" == "$OLD_BRANCH" ]]; then
   as_owner git merge --ff-only "$NEW"
 else
@@ -112,18 +165,11 @@ bash "$APP/scripts/provision-hotspot.sh"
 bash "$APP/scripts/install-wifi-hotspot-maintenance.sh"
 systemctl restart uls-web.service
 # Reconcile physical output with saved enabled state. A disabled matrix stays off.
-if systemctl list-unit-files uls-matrix.service --no-legend 2>/dev/null | grep -q uls-matrix.service; then
+matrix_units=$(systemctl list-unit-files uls-matrix.service --no-legend)
+if grep -q uls-matrix.service <<< "$matrix_units"; then
   bash "$APP/scripts/uls-matrix-control" apply
 fi
-systemctl is-active --quiet uls-web.service
-# is-active alone can succeed during a crash loop; confirm the HTTP endpoint.
-for i in {1..20}; do
-  if curl --fail --silent --output /dev/null --max-time 2 http://127.0.0.1:8080/; then
-    break
-  fi
-  sleep 1
-done
-curl --fail --silent --output /dev/null --max-time 2 http://127.0.0.1:8080/
-trap - ERR
+wait_for_web
+trap - ERR INT TERM
 echo "ULS updated successfully: $OLD -> $NEW"
-echo "Settings in /etc/uls and persistent data in /var/lib/uls were untouched."
+echo "Existing application settings and persistent data retained; matrix service reconciled with saved settings."

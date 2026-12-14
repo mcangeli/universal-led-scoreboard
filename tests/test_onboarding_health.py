@@ -69,11 +69,11 @@ class OnboardingTests(TestCase):
                 onboarding.advance(root,'start')
             self.assertEqual(target.read_text(),'do not modify')
 
-    def test_fresh_install_marker_after_permissions_and_not_on_resume(self):
+    def test_first_run_marker_after_permissions_including_early_resume(self):
         script=(Path(__file__).resolve().parents[1]/'scripts/install-system.sh').read_text()
         marker='-m universal_led.onboarding --initialize'
-        self.assertIn('if (( ! RESUME )); then\n  (cd "$APP" && sudo -u uls',script)
-        self.assertLess(script.index('sudo chown -R uls:uls'),script.index(marker))
+        self.assertIn('if (( ! RESUME || NEW_ADMIN )) || [[ ! -e "$WEB_UNIT" ]]; then',script)
+        self.assertLess(script.index('-prune -o -exec chown -h uls:uls'),script.index(marker))
         self.assertLess(script.index(marker),script.index('sudo systemctl enable --now uls-web.service'))
 
 
