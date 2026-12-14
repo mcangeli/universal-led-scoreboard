@@ -20,6 +20,17 @@
 
 **Code references:** `universal_led/mlb_data.py`, `mlb_standings_feed.py`, `nhl_feed.py`, `nhl_standings_feed.py`, `nba_feed.py`, `nba_standings_feed.py`, `wnba_standings_feed.py`, `nfl_feed.py`, `nfl_standings_feed.py`, `soccer_data.py`, `mls_standings_feed.py`, `nwsl_standings_feed.py`, `football_standings_feed.py`. Scoreboard requests may add query parameters such as dates, seasons, or league identifiers. Some optional features may use additional detail endpoints not exhaustively captured in this table.
 
+## Formula 1 (v0.10.0 candidate)
+
+| Feature | Provider |
+| --- | --- |
+| Calendar, results, championship standings | `https://api.jolpi.ca/ergast/f1/` (Jolpica) |
+| Optional authenticated timing and race-control data | `https://api.openf1.org/v1/`; authentication via `https://api.openf1.org/token` |
+| Circuit outlines | Offline MIT-licensed [geometry dataset](F1-CIRCUITS-LICENSE.md) |
+| F1 headlines | Motorsport.com RSS |
+
+See [F1 setup and provider requirements](F1-MOTORSPORT.md). Live data requires a provider account with suitable access; simulation uses no external data.
+
 ## Weather and news endpoints
 
 | Feature | Current endpoint |

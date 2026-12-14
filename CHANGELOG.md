@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.10.0 (unreleased development candidate)
+
+- Native Formula 1 sport with an opt-in settings panel, local-time session countdowns, offline circuit maps, driver and constructor standings, latest race results and optional F1 news.
+- Optional authenticated OpenF1 timing for practice, qualifying, sprint and race, with paged driver positions, gaps, tire compounds, race-control alerts, spoiler delay and optional exclusive live priority.
+- Deterministic synthetic race simulation (DEMO), cached background providers and safe stale-feed recovery; no network requests during framebuffer rendering.
+
+Validation: 1,986 core tests run (1,971 passed, 15 expected skips, no failures). Physical and real API validation pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md).
+
 ## v0.9.10 (unreleased)
 
 - Sports and custom RSS news slots now advance to the next headline as soon as one horizontal scroll or paged pass finishes, using the remaining slot time without extending it for subsequent headlines. Feed positions remain independent across appearances, cache refreshes and live-game interruptions.

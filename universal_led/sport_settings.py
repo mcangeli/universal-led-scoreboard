@@ -5,7 +5,9 @@ from pathlib import Path
 from .config_store import save_config
 from .fair_rotation import DEFAULT_MAXIMUM_WAIT, validate_maximum_wait
 
-SPORTS=('mlb','nba','wnba','nfl','nhl','mls','nwsl','efl','english')
+from .f1_runtime import DEFAULT_F1
+
+SPORTS=('mlb','nba','wnba','nfl','nhl','mls','nwsl','efl','english','f1')
 DEFAULT_SETTINGS={
     'version':1,
     'maximum_content_wait_seconds': DEFAULT_MAXIMUM_WAIT,
@@ -21,6 +23,7 @@ DEFAULT_SETTINGS={
     'nwsl':{'favorite_teams':[],'mode':'fallback','refresh_seconds':60,'rotation_seconds':12,'provider':'league_first'},
     'english':{'favorite_teams':[],'mode':'fallback','refresh_seconds':60,'rotation_seconds':12,
                'enabled_leagues':['EPL','CHAMPIONSHIP','LEAGUE_ONE','LEAGUE_TWO']},
+    'f1':dict(DEFAULT_F1),
     'news':{'rotation_interval':5,'headline_seconds':12,'scroll_chars_per_second':3,'headline_mode':'paged'},
     'scoring_alerts':{'enabled':False,'scope':'favorites','seconds':8},
     'standings':{'enabled':False,'page_seconds':12,'refresh_seconds':900},
@@ -29,7 +32,7 @@ DEFAULT_SETTINGS={
 }
 
 def validate_settings(value):
-    if not isinstance(value,dict) or not (set(DEFAULT_SETTINGS)-{'maximum_content_wait_seconds','news','nhl','nba','wnba','nfl','mls','nwsl','english','scoring_alerts','game_interruptions','standings'} <= set(value) <= set(DEFAULT_SETTINGS)):
+    if not isinstance(value,dict) or not (set(DEFAULT_SETTINGS)-{'maximum_content_wait_seconds','news','nhl','nba','wnba','nfl','mls','nwsl','english','f1','scoring_alerts','game_interruptions','standings'} <= set(value) <= set(DEFAULT_SETTINGS)):
         raise ValueError('Settings require version, active_sport, sports and mlb')
     value=dict(value,game_interruptions=dict(DEFAULT_SETTINGS['game_interruptions']) | value.get('game_interruptions',{}),
                scoring_alerts=dict(DEFAULT_SETTINGS['scoring_alerts']) | value.get('scoring_alerts',{}),
@@ -41,7 +44,8 @@ def validate_settings(value):
                nfl=dict(DEFAULT_SETTINGS['nfl']) | value.get('nfl',{}),
                mls=dict(DEFAULT_SETTINGS['mls']) | value.get('mls',{}),
                nwsl=dict(DEFAULT_SETTINGS['nwsl']) | value.get('nwsl',{}),
-               english=dict(DEFAULT_SETTINGS['english']) | value.get('english',{}))
+               english=dict(DEFAULT_SETTINGS['english']) | value.get('english',{}),
+               f1=dict(DEFAULT_F1) | value.get('f1',{}))
     value['maximum_content_wait_seconds'] = validate_maximum_wait(
         value.get('maximum_content_wait_seconds', DEFAULT_MAXIMUM_WAIT))
     standings=value['standings']
@@ -140,8 +144,26 @@ def validate_settings(value):
     value=dict(value,sports=sports)
     if not sports[value['active_sport']]['enabled']:
         raise ValueError('Active sport must be enabled')
-    if value['active_sport'] not in ('mlb','nhl','nba','wnba','nfl','mls','nwsl','english'):
+    if value['active_sport'] not in ('mlb','nhl','nba','wnba','nfl','mls','nwsl','english','f1'):
         raise ValueError('This sport is not supported by the current rendering engine')
+    f1=value['f1']
+    if set(f1)!=set(DEFAULT_F1):
+        raise ValueError('Invalid F1 settings')
+    for key in ('exclusive','show_results','show_standings','show_countdown','show_circuit','alerts','replay'):
+        if type(f1[key]) is not bool:
+            raise ValueError('Invalid F1 '+key)
+    for key,low,high in (('rotation_seconds',5,3600),('refresh_seconds',60,3600),('broadcast_delay',0,120)):
+        if type(f1[key]) is not int or not low<=f1[key]<=high:
+            raise ValueError('Invalid F1 '+key)
+    sessions=f1['live_sessions']
+    if not isinstance(sessions,list) or any(x not in ('practice','qualifying','sprint','race') for x in sessions) or len(sessions)!=len(set(sessions)):
+        raise ValueError('Invalid F1 session selection')
+    favorites=f1['favorite_teams']
+    if not isinstance(favorites,list) or any(not isinstance(x,str) or not x.strip() or len(x)>40 for x in favorites) or len(favorites)!=len(set(favorites)):
+        raise ValueError('Invalid F1 favorites')
+    f1['favorite_teams']=[x.strip().upper() for x in favorites]
+    if len(f1['favorite_teams'])!=len(set(f1['favorite_teams'])):
+        raise ValueError('Duplicate F1 favorites')
     nhl=value['nhl']
     if not isinstance(nhl,dict) or set(nhl)!=set(DEFAULT_SETTINGS['nhl']):
         raise ValueError('Invalid NHL settings')

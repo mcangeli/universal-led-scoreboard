@@ -9,8 +9,9 @@ from .nba_news import NBANewsFeed
 from .wnba_news import WNBANewsFeed
 from .nfl_news import NFLNewsFeed
 from .soccer_news import SoccerNewsFeed
+from .news_feeds import MultiSourceNewsFeed, NewsSource
 
-SUPPORTED_NEWS = ('mlb', 'nhl', 'nba', 'wnba', 'nfl', 'mls', 'nwsl', 'english', 'efl')
+SUPPORTED_NEWS = ('mlb', 'nhl', 'nba', 'wnba', 'nfl', 'mls', 'nwsl', 'english', 'efl', 'f1')
 EFL_COMPETITIONS = frozenset(('CHAMPIONSHIP', 'LEAGUE_ONE', 'LEAGUE_TWO'))
 
 
@@ -23,6 +24,7 @@ class AutomaticSportsNews:
             'nwsl': SoccerNewsFeed('nwsl'),
             'english': SoccerNewsFeed('english'),
             'efl': SoccerNewsFeed('efl'),
+            'f1': MultiSourceNewsFeed([NewsSource('F1', 'https://www.motorsport.com/rss/f1/news/', category='f1')]),
         } if providers is None else dict(providers))
 
     def _headlines(self, sport):

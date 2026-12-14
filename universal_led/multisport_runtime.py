@@ -30,7 +30,7 @@ class Content:
 class MultiSportRenderer:
     """Route cached frames without network access; retain legacy single-sport mode."""
 
-    def __init__(self, mlb_renderer, nhl_renderer, active_sport="mlb", clock=time.monotonic, news=None, settings_getter=None, nba_renderer=None, wnba_renderer=None, nfl_renderer=None, mls_renderer=None, nwsl_renderer=None, english_renderer=None, scoring_alerts=None, alert_renderer=None, standings_rotation=None, final_handoff=None, timezone_getter=None, soccer_standings_caches=None, *, maximum_wait=None, wall_clock=time.time, frame_overlay=None):
+    def __init__(self, mlb_renderer, nhl_renderer, active_sport="mlb", clock=time.monotonic, news=None, settings_getter=None, nba_renderer=None, wnba_renderer=None, nfl_renderer=None, mls_renderer=None, nwsl_renderer=None, english_renderer=None, scoring_alerts=None, alert_renderer=None, standings_rotation=None, final_handoff=None, timezone_getter=None, soccer_standings_caches=None, *, maximum_wait=None, wall_clock=time.time, frame_overlay=None, f1_renderer=None):
         self.mlb = mlb_renderer
         self.nhl = nhl_renderer
         self.nba = nba_renderer
@@ -39,6 +39,7 @@ class MultiSportRenderer:
         self.mls = mls_renderer
         self.nwsl = nwsl_renderer
         self.english = english_renderer
+        self.f1 = f1_renderer
         self.scoring_alerts = scoring_alerts
         if scoring_alerts is not None:
             set_clock = getattr(scoring_alerts, 'set_clock', None)
@@ -199,7 +200,7 @@ class MultiSportRenderer:
             self._started = self.clock()
 
     def _supported(self):
-        return ("mlb", "nhl") + (("nba",) if self.nba is not None else ()) + (("wnba",) if self.wnba is not None else ()) + (("nfl",) if self.nfl is not None else ()) + (("mls",) if self.mls is not None else ()) + (("nwsl",) if self.nwsl is not None else ()) + (("english",) if self.english is not None else ())
+        return ("mlb", "nhl") + (("nba",) if self.nba is not None else ()) + (("wnba",) if self.wnba is not None else ()) + (("nfl",) if self.nfl is not None else ()) + (("mls",) if self.mls is not None else ()) + (("nwsl",) if self.nwsl is not None else ()) + (("english",) if self.english is not None else ()) + (("f1",) if self.f1 is not None else ())
 
     def configure_rotation(self, enabled_sports, interval=12, preferred="mlb", *, maximum_wait=None):
         supported = self._supported()
@@ -219,7 +220,7 @@ class MultiSportRenderer:
 
     def _renderer(self, sport):
         return {"mlb": self.mlb, "nhl": self.nhl, "nba": self.nba,
-                "wnba": self.wnba, "nfl": self.nfl, "mls": self.mls, "nwsl": self.nwsl, "english": self.english}.get(sport)
+                "wnba": self.wnba, "nfl": self.nfl, "mls": self.mls, "nwsl": self.nwsl, "english": self.english, "f1": self.f1}.get(sport)
 
     def _available(self):
         """Skip score pages with no games; cached feeds decide today's games."""
@@ -312,7 +313,7 @@ class MultiSportRenderer:
                 game_live = game.status.strip().lower() in LIVE_STATES
                 key = f'game:{sport}:{league}:{game_id}'
                 draw = adapter.frame_for_game
-                if sport == 'mlb':
+                if sport in ('mlb', 'f1'):
                     render = lambda elapsed, draw=draw, game=game: draw(game, elapsed=elapsed)
                 else:
                     render = lambda elapsed, draw=draw, game=game: draw(game)
@@ -571,6 +572,8 @@ class MultiSportRenderer:
                           if end > now and (key in idle or key in live)}
         self._cadence_pages = {key: page for key, page in self._cadence_pages.items()
                                if key in idle}
+        if settings.get('f1', {}).get('exclusive') and any(entry.sport == 'f1' for entry in live.values()):
+            live = {key: entry for key, entry in live.items() if entry.sport == 'f1'}
         self._live_rotation.sync((Slot(key, entry.seconds) for key, entry in live.items()), now)
         override = self._scheduled_override(now)
         if override is not None:
@@ -592,6 +595,12 @@ class MultiSportRenderer:
                     raise
                 self.scoring_alerts.rendered(event, self.clock())
                 return frame
+        if 'f1' in self._enabled and self.f1 is not None:
+            race_alert = self.f1.alert_frame()
+            if race_alert is not None:
+                self._fair.pause(now)
+                self._live_rotation.pause(now)
+                return self._publish(race_alert, publish, 'alert:f1', priority='race_alert')
         if live:
             self._fair.pause(now)
             frame = self._draw_rotation(self._live_rotation, live, now, publish)
