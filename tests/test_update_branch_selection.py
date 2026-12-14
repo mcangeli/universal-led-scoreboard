@@ -6,7 +6,7 @@ from universal_led.configurator import HTML
 
 class UpdateBranchSelectionTests(unittest.TestCase):
     def test_opening_system_page_automatically_checks_git(self):
-        self.assertIn("if(name==='system'){refreshSystem();checkSoftwareUpdate();}", HTML)
+        self.assertIn("if(name==='system'){refreshSystem();checkSoftwareUpdate();", HTML)
 
     def test_server_branch_is_default_after_page_refresh(self):
         self.assertIn("const selected=updateBranchUserSelected?picker.value:data.branch;", HTML)

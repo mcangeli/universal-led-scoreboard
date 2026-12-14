@@ -11,6 +11,7 @@ Universal LED Scoreboard is a Raspberry Pi application for a **64×32 RGB LED ma
 - **Standings and alerts:** Configurable standings for MLB, NHL, NBA, WNBA, NFL, MLS, NWSL and English football, plus optional scoring notifications. Availability and detail depend on the upstream providers.
 - **Extras:** Configurable news sources, time and weather, team colors, brightness and matrix settings.
 - **Administration:** Browser dashboard, board preview, Wi-Fi management, service controls and preflight-tested software updates.
+- **Website companion (v0.10.0 candidate):** [Optional installation reporting and public demo](docs/INSTALL-REPORTING.md), disabled by default with aggregate activity counts and an isolated simulated 64×32 preview.
 
 ## Native plugins
 

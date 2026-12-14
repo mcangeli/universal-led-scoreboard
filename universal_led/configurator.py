@@ -120,7 +120,7 @@ section h2{font-size:clamp(21px,1.6vw,26px);line-height:1.25;margin:0 0 18px}
 <div class="dashboard-tile"><h3>Install from GitHub</h3><p class="muted">For custom plugins not listed below. Review never installs or runs code.</p><label for="plugin-github-url">GitHub plugin URL</label><input id="plugin-github-url" type="url" placeholder="https://github.com/owner/repo"><button type="button" onclick="reviewGithubPlugin()">Review plugin</button><pre id="plugin-github-review" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><button id="plugin-github-install" type="button" onclick="installReviewedGithubPlugin()" hidden>Install reviewed plugin (disabled)</button><button id="plugin-github-update" type="button" onclick="updateReviewedGithubPlugin()" hidden>Update reviewed plugin</button></div>
 <div class="dashboard-tile"><h3>Available plugins</h3><p class="muted">Official ULS plugins, maintained separately from Core. Review a source before installation.</p><button type="button" onclick="loadPluginInventory(true)">Refresh catalog</button><p id="plugin-catalog-status" class="muted" role="status"></p><div id="plugin-available" role="status" aria-live="polite">Loading available plugins…</div></div>
 <div class="dashboard-tile"><h3>Bundled examples</h3><p class="muted">Examples included with ULS Core, independent of the official plugin catalog.</p><div id="plugin-bundled"><p>Hello World v0.1.0 · 64×32 reference screen</p><p id="plugin-bundled-state" class="muted">Checking installation…</p><button id="plugin-bundled-install" type="button" onclick="installBundledHelloWorld()" hidden>Install Hello World</button><p id="plugin-bundled-install-status" role="status"></p></div><button type="button" onclick="previewHelloWorld()">Preview Hello World</button><canvas id="plugin-hello-preview" width="64" height="32" style="width:256px;max-width:100%;aspect-ratio:2/1;image-rendering:pixelated;background:#000" aria-label="Hello World 64 by 32 plugin preview" hidden></canvas><p id="plugin-hello-status" role="status"></p></div>
-</div></section><section data-page="system" hidden><h2>System</h2><h3>Software Updates</h3><p id="update-status" class="muted" role="status">Update status not checked.</p><label for="update-branch">Release branch</label> <select id="update-branch" onchange="updateBranchChanged()"><option value="">Check for branches…</option></select><label><input type="checkbox" id="update-show-all" onchange="renderUpdateBranches()"> Show all branches (including older releases)</label> <button type="button" onclick="checkSoftwareUpdate()">Check for Updates</button> <button type="button" id="install-update" onclick="installSoftwareUpdate()" disabled>Install Update</button><button type="button" id="copy-update-log" onclick="copyUpdateLog()">Copy Log</button><pre id="update-log" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto"></pre><p id="system-info">Checking server information…</p><div id="pi-info" class="grid"><p class="muted">Loading Raspberry Pi diagnostics…</p></div><p class="muted">Service status is read-only. Hardware output and remote service controls are not enabled.</p></section><div data-page="colors" hidden><section><h2>64 × 32 Live Preview</h2><canvas id="matrix" width="64" height="32"></canvas>
+</div></section><section data-page="system" hidden><h2>System</h2><fieldset class="favorite-fieldset"><legend>Optional installation reporting</legend><p class="muted">Help count participating ULS installations. This is off by default. If enabled, the board sends a randomly generated installation ID, ULS version and reporting schema over HTTPS about every six hours. No hostname, IP address in the payload, location, Wi-Fi details, team selections or configuration are sent. The receiver necessarily sees the connection's network address; only aggregate counts are public.</p><p id="reporting-recipient" class="muted">Checking reporting endpoint…</p><label><input type="checkbox" id="reporting-enabled" disabled> Participate in installation reporting</label> <button type="button" id="reporting-save" onclick="saveInstallReporting()" disabled>Save reporting preference</button><p id="reporting-state" class="muted" role="status" aria-live="polite"></p><p class="muted">Opting out stops new reports and removes this board's local reporting ID. Previously received reports age out of the active counts. This preference and ID are not included in portable backups.</p></fieldset><h3>Software Updates</h3><p id="update-status" class="muted" role="status">Update status not checked.</p><label for="update-branch">Release branch</label> <select id="update-branch" onchange="updateBranchChanged()"><option value="">Check for branches…</option></select><label><input type="checkbox" id="update-show-all" onchange="renderUpdateBranches()"> Show all branches (including older releases)</label> <button type="button" onclick="checkSoftwareUpdate()">Check for Updates</button> <button type="button" id="install-update" onclick="installSoftwareUpdate()" disabled>Install Update</button><button type="button" id="copy-update-log" onclick="copyUpdateLog()">Copy Log</button><pre id="update-log" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto"></pre><p id="system-info">Checking server information…</p><div id="pi-info" class="grid"><p class="muted">Loading Raspberry Pi diagnostics…</p></div><p class="muted">Service status is read-only. Hardware output and remote service controls are not enabled.</p></section><div data-page="colors" hidden><section><h2>64 × 32 Live Preview</h2><canvas id="matrix" width="64" height="32"></canvas>
 <p class="muted">Changes preview immediately. Saving is optional.</p><label for="preview-team">Preview favorite team: </label><select id="preview-team"></select><span id="dirty" role="status">All changes saved</span></section>
 <section><h2>Scoreboard Colors</h2><p class="muted">General display text, accents, separators and status colors.</p><div id="scoreboard" class="grid"></div></section>
 <section><h2>NHL Team Colors</h2><p class="muted">NHL colors are stored separately from MLB. Use the same RGB editor for both sports.</p><label for="nhl-edit-team">NHL team to edit</label> <select id="nhl-edit-team"></select><div id="nhl-color-editor" class="grid"></div><button type="button" id="nhl-save-color">Save NHL Color</button> <button type="button" id="nhl-reset-color">Reset NHL Color</button> <span id="nhl-color-status" role="status"></span></section>
@@ -537,7 +537,30 @@ async function loadPluginInventory(refreshCatalog=false){
   bundledInstall.hidden=true;
  }
 }
-function showPage(name){if(!document.querySelector('[data-page="'+name+'"]'))return;if(name!=='sports'&&sportsSettingsDirty){if(!confirm('You have unsaved sport settings changes. Leave this page without saving?'))return;resetSportsSettingsDirty();loadSettings();}if(name!=='news'&&(newsSourcesDirty||newsSettingsDirty())){if(!confirm('You have unsaved Content & News changes. Leave this page without saving?'))return;discardNewsEdits();}document.querySelectorAll('.nav-item').forEach(button=>{const active=button.getAttribute('onclick')==="showPage('"+name+"')";button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});document.querySelectorAll('[data-page]').forEach(el=>el.hidden=el.dataset.page!==name);if(name==='news'){if(!newsSourcesDirty)loadNewsSources();loadAutomaticNews();loadNewsTiming();loadScoringAlerts();loadGameInterruptions();loadStandingsSettings()}if(name==='display'){loadClockSettings();loadCountdown();}if(name==='dashboard'||name==='system')refreshStatus();if(name==='system'){refreshSystem();checkSoftwareUpdate();}if(name==='matrix-settings'){loadMatrixSettings();refreshMatrixStatus();}if(name!=='wifi')closeSetupPreview();if(name==='wifi'){refreshWifi();refreshWifiProfiles();refreshRecoveryReadiness();scanWifi()}if(name==='plugins')loadPluginInventory()}
+function showPage(name){if(!document.querySelector('[data-page="'+name+'"]'))return;if(name!=='sports'&&sportsSettingsDirty){if(!confirm('You have unsaved sport settings changes. Leave this page without saving?'))return;resetSportsSettingsDirty();loadSettings();}if(name!=='news'&&(newsSourcesDirty||newsSettingsDirty())){if(!confirm('You have unsaved Content & News changes. Leave this page without saving?'))return;discardNewsEdits();}document.querySelectorAll('.nav-item').forEach(button=>{const active=button.getAttribute('onclick')==="showPage('"+name+"')";button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});document.querySelectorAll('[data-page]').forEach(el=>el.hidden=el.dataset.page!==name);if(name==='news'){if(!newsSourcesDirty)loadNewsSources();loadAutomaticNews();loadNewsTiming();loadScoringAlerts();loadGameInterruptions();loadStandingsSettings()}if(name==='display'){loadClockSettings();loadCountdown();}if(name==='dashboard'||name==='system')refreshStatus();if(name==='system'){refreshSystem();checkSoftwareUpdate();loadInstallReporting();}if(name==='matrix-settings'){loadMatrixSettings();refreshMatrixStatus();}if(name!=='wifi')closeSetupPreview();if(name==='wifi'){refreshWifi();refreshWifiProfiles();refreshRecoveryReadiness();scanWifi()}if(name==='plugins')loadPluginInventory()}
+let reportingState=null,reportingBusy=false;
+function showInstallReporting(state){
+ reportingState=state;
+ const enabled=document.getElementById('reporting-enabled'),save=document.getElementById('reporting-save');
+ const recipient=document.getElementById('reporting-recipient'),out=document.getElementById('reporting-state');
+ if(!state){recipient.textContent='Reporting status unavailable.';enabled.disabled=save.disabled=true;return;}
+ recipient.textContent=state.configured?'Receiver: '+state.endpoint:'No reporting receiver is configured. No data will be sent.';
+ enabled.checked=state.enabled;enabled.disabled=reportingBusy||!state.configured;
+ save.disabled=reportingBusy||!state.configured&&!state.consent_saved;
+ out.textContent=state.enabled?'Enabled · '+(state.last_success?('Last acknowledged: '+new Date(state.last_success*1000).toLocaleString()):'Awaiting first heartbeat')+(state.error?' · '+state.error:'')+(state.in_flight?' · Sending…':''):(state.consent_saved?'Disabled · Receiver changed or unavailable; save a new preference.':'Disabled · No reporting ID');
+}
+async function loadInstallReporting(){
+ if(reportingBusy)return;
+ try{const r=await fetch('/api/install-reporting',{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error();const state=await r.json();if(!reportingBusy&&(!reportingState||document.getElementById('reporting-enabled').checked===reportingState.enabled))showInstallReporting(state)}catch(_){if(!reportingBusy&&(!reportingState||document.getElementById('reporting-enabled').checked===reportingState.enabled))showInstallReporting(null)}
+}
+async function saveInstallReporting(){
+ if(reportingBusy)return;
+ const enabled=document.getElementById('reporting-enabled').checked;
+ reportingBusy=true;document.getElementById('reporting-save').disabled=true;document.getElementById('reporting-enabled').disabled=true;
+ try{const r=await fetch('/api/install-reporting',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Configurator-Token':token},body:JSON.stringify({enabled})});const state=await r.json();if(!r.ok)throw Error(state.error||'Could not save reporting preference');reportingBusy=false;showInstallReporting(state);}
+ catch(error){reportingBusy=false;const previous=reportingState;showInstallReporting(previous);document.getElementById('reporting-state').textContent=error.message;}
+}
+setInterval(()=>{const panel=document.querySelector('[data-page="system"]');if(panel&&!panel.hidden&&reportingState&&document.getElementById('reporting-enabled').checked===reportingState.enabled)loadInstallReporting()},15000);
 async function refreshMatrixStatus(){
  const el=document.getElementById('matrix-service-state');
  try{const response=await fetch('/api/matrix-status',{cache:'no-store'});const result=await response.json();
@@ -1977,7 +2000,7 @@ def dashboard_feed_status(status, *, unix_time=False, wall_now=None, monotonic_n
         result['last_success']=wall_now-(monotonic_now-stamp)
     return result
 
-def make_handler(config_dir,token,frame_provider=None,settings_callback=None,feed_status=None,board_provider=None,countdown_status=None,standings_status=None,rotation_status=None,sports_feed_status=None,plugin_root=None,plugin_registry=None,plugin_diagnostics=None,news_diagnostics=None):
+def make_handler(config_dir,token,frame_provider=None,settings_callback=None,feed_status=None,board_provider=None,countdown_status=None,standings_status=None,rotation_status=None,sports_feed_status=None,plugin_root=None,plugin_registry=None,plugin_diagnostics=None,news_diagnostics=None,install_reporting=None):
     started=time.monotonic()
     sessions=Sessions(config_dir)
     class Handler(BaseHTTPRequestHandler):
@@ -2168,6 +2191,11 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
                 else:
                     try:self.send_json(200,countdown_status())
                     except (OSError,ValueError,TypeError) as exc:self.send_json(500,{'error':str(exc)})
+            elif path=='/api/install-reporting':
+                if install_reporting is None:
+                    self.send_json(503,{'error':'Reporting service unavailable'})
+                else:
+                    self.send_json(200,install_reporting.status())
             elif path=='/api/f1-account':
                 from .f1_credentials import account_status
                 self.send_json(200,account_status(config_dir))
@@ -2286,7 +2314,7 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
                 self.send_response(204)
                 self.send_header('Set-Cookie','uls_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0')
                 self.end_headers();return
-            if path not in ('/api/mlb-colors','/api/nhl-colors','/api/config','/api/frame','/api/settings','/api/wifi/control','/api/service/restart','/api/news-sources','/api/time-weather','/api/weather-key','/api/f1-account','/api/season-countdown','/api/update/install','/api/matrix-settings','/api/matrix-dimming-preview','/api/matrix/apply','/api/backup/preview','/api/backup/restore','/api/plugins/enabled','/api/plugins/uninstall','/api/plugins/settings','/api/plugins/cache/refresh','/api/plugins/github/review','/api/plugins/bundled/install','/api/plugins/github/install','/api/plugins/github/update'):
+            if path not in ('/api/mlb-colors','/api/nhl-colors','/api/config','/api/frame','/api/settings','/api/wifi/control','/api/service/restart','/api/news-sources','/api/time-weather','/api/weather-key','/api/f1-account','/api/install-reporting','/api/season-countdown','/api/update/install','/api/matrix-settings','/api/matrix-dimming-preview','/api/matrix/apply','/api/backup/preview','/api/backup/restore','/api/plugins/enabled','/api/plugins/uninstall','/api/plugins/settings','/api/plugins/cache/refresh','/api/plugins/github/review','/api/plugins/bundled/install','/api/plugins/github/install','/api/plugins/github/update'):
                 self.send_error(404);return
             if not secrets.compare_digest(self.headers.get('X-Configurator-Token',''),token):
                 self.send_json(403,{'error':'Invalid session token'});return
@@ -2525,6 +2553,16 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
                 if path=='/api/news-sources':
                     from .news_settings import save_news_settings
                     self.send_json(200,{'saved':True,'settings':save_news_settings(config_dir,data)})
+                    return
+                if path=='/api/install-reporting':
+                    if install_reporting is None:
+                        self.send_json(503,{'error':'Reporting service unavailable'});return
+                    if not isinstance(data,dict) or set(data)!={'enabled'} or type(data['enabled']) is not bool:
+                        raise ValueError('Explicit reporting preference required')
+                    try:
+                        self.send_json(200,install_reporting.set_enabled(data['enabled']))
+                    except OSError:
+                        self.send_json(503,{'error':'Could not save reporting preference'})
                     return
                 if path=='/api/f1-account':
                     from .f1_credentials import (account_status, save_openf1_credentials,
@@ -3117,6 +3155,8 @@ def main():
     # unauthenticated HTTP endpoint to the privileged matrix worker.
     from .frame_bridge import write_frame
     frame_path = Path(os.environ.get('ULS_FRAME_FILE', '/run/universal-led-scoreboard/live-frame.ppm'))
+    from .install_reporting import InstallReporter
+    install_reporting = InstallReporter(args.config_dir)
     frame_stop = threading.Event()
     from .native_plugin_runtime import enabled_screen_slots, refresh_enabled_plugins
     plugin_root = Path('/var/lib/uls/plugins')
@@ -3178,8 +3218,10 @@ def main():
     f1_thread.start()
     nascar_thread = threading.Thread(target=nascar_renderer.run, args=(frame_stop,), daemon=True, name='nascar-cup-cache')
     nascar_thread.start()
+    reporting_thread = threading.Thread(target=install_reporting.run,args=(frame_stop,),daemon=True,name='install-reporting')
+    reporting_thread.start()
     try:
-        with ThreadingHTTPServer((args.host,args.port),make_handler(args.config_dir,token,game,apply_settings,feed_status,board.published_frame,countdown_status,standings_status,board.rotation_diagnostics,sports_feed_status,plugin_diagnostics=board.bullpen_diagnostics,news_diagnostics=news.diagnostics)) as server:
+        with ThreadingHTTPServer((args.host,args.port),make_handler(args.config_dir,token,game,apply_settings,feed_status,board.published_frame,countdown_status,standings_status,board.rotation_diagnostics,sports_feed_status,plugin_diagnostics=board.bullpen_diagnostics,news_diagnostics=news.diagnostics,install_reporting=install_reporting)) as server:
             print(f'Configurator listening on {args.host}:{args.port}',flush=True)
             server.serve_forever()
     finally:
@@ -3189,6 +3231,7 @@ def main():
         update_thread.join(timeout=1)
         f1_thread.join(timeout=1)
         nascar_thread.join(timeout=1)
+        reporting_thread.join(timeout=1)
         weather.stop()
         news.stop()
         feed.stop()
