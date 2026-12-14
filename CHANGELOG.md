@@ -10,7 +10,9 @@
 
 - Fix simulated map eligibility on real hardware: use one timestamp for sample creation and eligibility rather than rejecting freshly generated locations as future data. Regression exercises an advancing clock through the real scheduler.
 
-Validation: the operator confirmed the first candidate's synthetic race simulation worked. Automated validation: 1,996 tests run (1,981 passed, 15 expected skips, no failures). Physical animated-map and authenticated real API validation pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md).
+- Add OpenF1 account configuration to the authenticated Formula 1 settings: write-only username/password, private owner-only storage, optional sign-in test and removal, environment fallback, and immediate token refresh on account changes. Credentials remain separate from portable settings.
+
+Validation: the operator confirmed the first candidate's synthetic race simulation worked. Automated validation: 2,002 tests run (1,987 passed, 15 expected skips, no failures). Physical animated-map and authenticated real API validation pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md).
 
 ## v0.9.10 (unreleased)
 

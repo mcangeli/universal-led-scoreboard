@@ -73,6 +73,7 @@ class OpenF1:
                                                      os.getenv('ULS_OPENF1_PASSWORD')))
         self.token = None
         self.expires = 0
+        self._authenticated_pair = None
         self.session = None
         self.drivers = []
         self.positions = {}
@@ -96,17 +97,31 @@ class OpenF1:
     def available(self):
         return all(self.credentials())
 
-    def get(self, endpoint, params):
+    def authenticate(self):
+        """Refresh a token when credentials change, even before token expiry."""
         now = self.clock()
+        pair = tuple(self.credentials())
+        if pair != self._authenticated_pair:
+            self.token = None
+            self.expires = 0
+            self._authenticated_pair = None
+        username, password = pair
+        if not username or not password:
+            raise ValueError('OpenF1 credentials not configured')
         if not self.token or now >= self.expires:
-            username, password = self.credentials()
-            if not username or not password:
-                raise ValueError('OpenF1 credentials not configured')
             self._pace()
             token = self.fetch(OPENF1 + 'token', headers={'Content-Type': 'application/x-www-form-urlencoded'},
                                data=urlencode({'username': username, 'password': password}).encode())
-            self.token = token['access_token']
-            self.expires = now + max(1, int(token['expires_in']) - 60)
+            access_token = token.get('access_token') if isinstance(token, dict) else None
+            if not isinstance(access_token, str) or not access_token:
+                raise ValueError('Invalid OpenF1 authentication response')
+            expires = now + max(1, int(token['expires_in']) - 60)
+            self.token = access_token
+            self.expires = expires
+            self._authenticated_pair = pair
+
+    def get(self, endpoint, params):
+        self.authenticate()
         # Relational filters use the documented date>value/date<value syntax.
         query = '&'.join(urlencode({key: value}).replace('%3E=', '>').replace('%3C=', '<')
                          if key.endswith(('>', '<')) else urlencode({key: value})

@@ -26,9 +26,15 @@ OpenF1 location coordinates have an arbitrary origin. ULS therefore requests one
 
 Motion is based on observed positions, interpolated only between closely spaced samples. Maps use an additional 20-second playback buffer beyond the configured spoiler delay to cover the 15-second polling interval and avoid inventing future positions. A car disappears when observations are stale (three seconds relative to the map playback time). If no fresh locations remain, the map slot is removed, but the live leaderboard is unaffected. A missing or failed location feed does not prevent timing updates. Actual location accuracy and trace coverage depend on OpenF1, and dots do not represent lane-level positions.
 
-### Configure optional live access on a system installation
+### Configure optional live access
 
-Once you have an eligible OpenF1 account, create a root-only environment file:
+In **Sports → Configure Sport → Formula 1**, find **OpenF1 live account**. Enter the username and password issued by OpenF1 (not your ordinary Formula 1 streaming/account login), then select **Save account**. **Test sign-in** verifies that OpenF1 accepts the saved credentials for an access token. This does not guarantee live-session permissions; those must still be validated during a live session. The panel reports whether credentials are configured but never displays the saved username, password or token.
+
+Credentials are stored separately in `/etc/uls/secrets/openf1.json` with owner-only (0600) file permissions. This file is not encrypted at rest and is not included in portable backups. Use the password-protected dashboard over a trusted local network, or deploy HTTPS before using it over an untrusted network; the default ULS HTTP connection is not encrypted. The running feed picks up the account on its next request without a restart. **Remove saved account** deletes this file. If an environment account was already present, removing the saved account reverts to that account.
+
+#### Alternative: systemd environment account
+
+The existing manual environment-file setup remains supported. A dashboard-saved account takes precedence. If you prefer the manual approach, create a root-only environment file (do not overwrite an existing file that already contains your account):
 
 ```sh
 sudo install -m 600 -o root -g root /dev/null /etc/uls/openf1.env
@@ -49,7 +55,7 @@ Use `sudo systemctl edit uls-web.service` to add this drop-in:
 EnvironmentFile=-/etc/uls/openf1.env
 ```
 
-Run `sudo systemctl daemon-reload` and `sudo systemctl restart uls-web.service`. These credentials are not entered in the configurator or serialized into ULS settings or portable backups. Do not commit them. No account is required for the calendar and championship screens or synthetic race.
+Run `sudo systemctl daemon-reload` and `sudo systemctl restart uls-web.service`. Environment credentials are not shown in the configurator or serialized into ULS settings or portable backups. Do not commit them. No account is required for the calendar and championship screens or synthetic race.
 
 ## Release validation
 
