@@ -8,9 +8,14 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import re
 import zipfile
+import zlib
+from uuid import uuid4
 from datetime import datetime, timezone
 from pathlib import Path
+from .config_transaction import (PENDING, atomic_write, configuration_lock,
+                                 read_regular, require_no_pending_restore, sync_directory)
 
 PORTABLE_SECTIONS = (
     "settings", "teams", "nhl_teams", "scoreboard",
@@ -26,16 +31,22 @@ def export_portable(directory: str | Path) -> bytes:
     This API does not import, apply, or modify any destination settings.
     """
     root = Path(directory)
+    if not root.exists():
+        return _export(root)
+    with configuration_lock(root):
+        require_no_pending_restore(root)
+        return _export(root)
+
+
+def _export(root):
     entries = {}
     for section in PORTABLE_SECTIONS:
         path = root / (section + ".json")
-        if not path.is_file():
-            continue
         if path.is_symlink():
             raise ValueError("Refusing symlinked configuration: " + section)
-        data = path.read_bytes()
-        if len(data) > MAX_SECTION_BYTES:
-            raise ValueError("Configuration section too large: " + section)
+        data = read_regular(path, MAX_SECTION_BYTES)
+        if data is None:
+            continue
         decoded = json.loads(data)
         if not isinstance(decoded, dict):
             raise ValueError("Configuration section must be an object: " + section)
@@ -79,6 +90,7 @@ def inspect_portable(archive_bytes: bytes, destination: str | Path) -> dict:
             if "manifest.json" not in names or set(names) - allowed:
                 raise ValueError("Archive contains unknown or device-specific files")
             if any(member.is_dir() or member.file_size > MAX_SECTION_BYTES or
+                   member.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) or
                    member.flag_bits & 0x1 for member in members):
                 raise ValueError("Unsupported archive member")
             manifest = json.loads(archive.read("manifest.json"))
@@ -104,7 +116,8 @@ def inspect_portable(archive_bytes: bytes, destination: str | Path) -> dict:
                 target = destination_root / name
                 if target.is_symlink():
                     raise ValueError("Destination configuration is symlinked: " + name)
-                current = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else None
+                current_bytes = read_regular(target, MAX_SECTION_BYTES)
+                current = json.loads(current_bytes) if current_bytes is not None else None
                 preview[name.removesuffix(".json")] = {
                     "action": "unchanged" if current == value else ("replace" if current is not None else "add"),
                     "exists_on_destination": current is not None,
@@ -115,7 +128,8 @@ def inspect_portable(archive_bytes: bytes, destination: str | Path) -> dict:
                 "hardware_preserved": True,
                 "applied": False,
             }
-    except (zipfile.BadZipFile, UnicodeDecodeError, KeyError, TypeError, json.JSONDecodeError) as exc:
+    except (zipfile.BadZipFile, UnicodeDecodeError, KeyError, TypeError, json.JSONDecodeError,
+            RuntimeError, NotImplementedError, zlib.error) as exc:
         raise ValueError("Invalid configuration archive") from exc
 
 
@@ -149,68 +163,141 @@ def validate_portable_sections(archive_bytes: bytes, destination: str | Path) ->
     return preview
 
 
-def restore_portable(archive_bytes: bytes, destination: str | Path, sections: list[str]) -> dict:
-    """Restore explicitly selected sections with rollback on write failure.
+def _snapshot_metadata(data):
+    if data is None:
+        return None
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
 
-    Validation happens before writes. Every original file is retained in a
-    local recovery directory, and originals are restored if a write fails.
-    """
-    import os
-    import tempfile
-    from uuid import uuid4
 
-    preview = validate_portable_sections(archive_bytes, destination)
-    if not isinstance(sections, list) or not sections or len(sections) != len(set(sections)):
-        raise ValueError("Select one or more distinct sections")
-    if any(type(section) is not str or section not in preview["sections"] for section in sections):
-        raise ValueError("Unknown or unapproved restore section")
-    root = Path(destination)
-    root.mkdir(parents=True, exist_ok=True)
-    recovery = root / "backups" / ("portable-restore-" + uuid4().hex)
-    recovery.mkdir(parents=True, exist_ok=False)
+def _private_recovery_directory(root):
+    backups = root / "backups"
+    if backups.is_symlink():
+        raise ValueError("Backup directory cannot be symlinked")
+    backups.mkdir(mode=0o700, exist_ok=True)
+    recovery = backups / ("portable-restore-" + uuid4().hex)
+    recovery.mkdir(mode=0o700, exist_ok=False)
+    return recovery
+
+
+def _load_pending(root):
+    raw = read_regular(root / PENDING, 8192)
+    if raw is None:
+        return None
+    journal = json.loads(raw)
+    if (not isinstance(journal, dict) or set(journal) != {"version", "recovery", "sections"}
+            or type(journal["version"]) is not int or journal["version"] != 1
+            or not isinstance(journal["recovery"], str)
+            or not re.fullmatch(r"portable-restore-[0-9a-f]{32}", journal["recovery"])):
+        raise ValueError("Invalid portable recovery journal")
+    sections = journal["sections"]
+    if (not isinstance(sections, dict) or not sections or set(sections) - set(PORTABLE_SECTIONS)):
+        raise ValueError("Invalid recovery section list")
+    recovery = root / "backups" / journal["recovery"]
+    if recovery.parent.is_symlink() or recovery.is_symlink() or not recovery.is_dir():
+        raise ValueError("Portable recovery snapshot is missing or unsafe")
+    # Check every snapshot before touching any destination file.
     originals = {}
-    applied = []
-    try:
+    for section, expected in sections.items():
+        if expected is not None and (
+            not isinstance(expected, dict) or set(expected) != {"bytes", "sha256"}
+            or type(expected["bytes"]) is not int or not 0 <= expected["bytes"] <= MAX_SECTION_BYTES
+            or not isinstance(expected["sha256"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", expected["sha256"])
+        ):
+            raise ValueError("Invalid portable recovery snapshot metadata: " + section)
+        original = read_regular(recovery / (section + ".json"), MAX_SECTION_BYTES)
+        if expected != _snapshot_metadata(original):
+            raise ValueError("Portable recovery snapshot checksum mismatch: " + section)
+        # A mode/permission change or symlink after interruption needs human
+        # review, not blind replacement.
+        read_regular(root / (section + ".json"), MAX_SECTION_BYTES)
+        originals[section] = original
+    return recovery, originals
+
+
+def _clear_pending(root):
+    (root / PENDING).unlink()
+    sync_directory(root)
+
+
+def _recover_pending_locked(root):
+    pending = _load_pending(root)
+    if pending is None:
+        return None
+    recovery, originals = pending
+    for section, original in originals.items():
+        target = root / (section + ".json")
+        if original is None:
+            target.unlink(missing_ok=True)
+            sync_directory(root)
+        else:
+            atomic_write(target, original, prefix=".portable-rollback-")
+        if read_regular(target, MAX_SECTION_BYTES) != original:
+            raise OSError("Portable recovery verification failed: " + section)
+    _clear_pending(root)
+    return str(recovery)
+
+
+def recover_pending_restore(directory):
+    """Recover an interrupted transaction before loading settings at startup.
+
+    Only approved configuration sections may be restored, from a checksummed
+    private snapshot. A corrupt journal fails closed and stays available.
+    """
+    root = Path(directory)
+    if not root.exists():
+        return None
+    with configuration_lock(root):
+        return _recover_pending_locked(root)
+
+
+def restore_portable(archive_bytes: bytes, destination: str | Path, sections: list[str]) -> dict:
+    """Durable all-or-nothing restore of selected portable sections.
+
+    Write and sync the complete original snapshot and a pending journal before
+    publishing any new file. An ordinary exception rolls back immediately.
+    A process/power interruption leaves the journal for startup recovery.
+    """
+    root = Path(destination)
+    if (not isinstance(sections, list) or not sections
+            or any(type(section) is not str for section in sections)
+            or len(sections) != len(set(sections))):
+        raise ValueError("Select one or more distinct sections")
+    # Retain the previous no-writes-on-invalid-request behavior.
+    preview = validate_portable_sections(archive_bytes, root)
+    if any(section not in preview["sections"] for section in sections):
+        raise ValueError("Unknown or unapproved restore section")
+    with configuration_lock(root):
+        require_no_pending_restore(root)
+        # Revalidate the current destination once other saves are excluded.
+        validate_portable_sections(archive_bytes, root)
+        recovery = _private_recovery_directory(root)
+        originals = {}
         with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
             for section in sections:
-                target = root / (section + ".json")
-                originals[section] = target.read_bytes() if target.exists() else None
-                if originals[section] is not None:
-                    (recovery / (section + ".json")).write_bytes(originals[section])
-            for section in sections:
-                target = root / (section + ".json")
-                payload = archive.read(section + ".json")
-                fd, tmp = tempfile.mkstemp(prefix=".portable-", dir=root)
-                try:
-                    with os.fdopen(fd, "wb") as stream:
-                        stream.write(payload)
-                        stream.flush()
-                        os.fsync(stream.fileno())
-                    os.replace(tmp, target)
-                    applied.append(section)
-                    if target.read_bytes() != payload:
-                        raise OSError('Restore verification failed: ' + section)
-                finally:
-                    if os.path.exists(tmp):
-                        os.unlink(tmp)
-    except Exception:
-        for section in reversed(applied):
-            target = root / (section + ".json")
-            previous = originals[section]
-            if previous is None:
-                target.unlink(missing_ok=True)
-            else:
-                fd, tmp = tempfile.mkstemp(prefix=".portable-rollback-", dir=root)
-                try:
-                    with os.fdopen(fd, "wb") as stream:
-                        stream.write(previous)
-                        stream.flush()
-                        os.fsync(stream.fileno())
-                    os.replace(tmp, target)
-                finally:
-                    if os.path.exists(tmp):
-                        os.unlink(tmp)
-        raise
-    return {"applied": True, "verified": True, "sections": applied,
+                original = read_regular(root / (section + ".json"), MAX_SECTION_BYTES)
+                originals[section] = _snapshot_metadata(original)
+                if original is not None:
+                    atomic_write(recovery / (section + ".json"), original)
+            sync_directory(recovery)
+            sync_directory(recovery.parent)
+            sync_directory(root)
+            journal = {"version": 1, "recovery": recovery.name, "sections": originals}
+            atomic_write(root / PENDING, json.dumps(journal).encode("utf-8"))
+            try:
+                for section in sections:
+                    target = root / (section + ".json")
+                    payload = archive.read(section + ".json")
+                    atomic_write(target, payload)
+                    if read_regular(target, MAX_SECTION_BYTES) != payload:
+                        raise OSError("Restore verification failed: " + section)
+            except Exception:
+                # If recovery also fails (for example full disk), leave the
+                # journal and snapshot intact; next startup safely retries.
+                _recover_pending_locked(root)
+                raise
+            # The durable removal of the journal is the completion point.
+            _clear_pending(root)
+    return {"applied": True, "verified": True, "sections": sections,
             "hardware_preserved": True, "restart_required": True,
             "recovery_directory": str(recovery)}

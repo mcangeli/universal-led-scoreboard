@@ -131,6 +131,8 @@ Release-specific validation and limitations are recorded in the [changelog](../C
 
 The Dashboard maintenance section provides portable configuration backup export and selective import. Archives can be moved between Pi 3 and Pi 5, and export filenames include the source hostname. Imports create a recovery snapshot and require scoreboard services to restart before restored settings are loaded. Hardware configuration, Wi-Fi credentials and administrator credentials are excluded; a portable archive is **not** a complete device image or a software rollback. Protect archives that contain site-specific configuration.
 
+Starting with v0.12.0, portable settings restores record a private, checksummed snapshot and a pending recovery journal before replacing the selected files. The web service restores the original configuration automatically on its next startup if the transaction was interrupted before completion. A successful restore is not undone on startup. Normal portable settings edits and exports are blocked while recovery is pending. If recovery cannot be completed or verified, the web service stops rather than load a partial configuration; the original snapshot and pending journal are retained. Check `sudo journalctl -u uls-web.service -n 80 --no-pager` locally, and do not delete the journal or manually overwrite its snapshot before diagnosing the error. The recovery snapshot is not a device backup and does not include Wi-Fi, administrator or matrix settings. This recovery mechanism assumes a functioning filesystem and cannot repair corrupted storage.
+
 
 ### Test Wi-Fi recovery without a physical matrix
 

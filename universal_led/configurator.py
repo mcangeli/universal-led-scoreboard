@@ -2962,6 +2962,13 @@ def main():
         return
     if not (Path(args.config_dir)/'admin.json').exists():
         p.error('Administrator password missing. Run python3 -m universal_led.configurator --set-admin-password first.')
+    from .config_archive import recover_pending_restore
+    try:
+        recovered=recover_pending_restore(args.config_dir)
+        if recovered:
+            print('Recovered interrupted portable settings restore; original settings restored.',flush=True)
+    except (OSError, ValueError, TypeError):
+        p.error('Portable restore recovery failed. Original snapshot and recovery journal retained; consult the installation guide.')
     token=persistent_form_token(args.config_dir)
     from .runtime_settings import ConfiguredMLBRenderer
     from .sport_settings import load_settings

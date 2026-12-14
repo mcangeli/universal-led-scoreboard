@@ -26,13 +26,15 @@ class PortableRestoreFailureTests(unittest.TestCase):
 
             def fail_second_replace(src_path, dst_path):
                 calls.append(str(dst_path))
-                if len(calls) == 2:
+                if Path(dst_path) == dst / "scoreboard.json" and calls.count(str(dst_path)) == 1:
                     raise OSError("simulated second section write failure")
                 return actual_replace(src_path, dst_path)
 
             with patch("os.replace", side_effect=fail_second_replace):
                 with self.assertRaisesRegex(OSError, "simulated"):
                     restore_portable(payload, dst, ["teams", "scoreboard"])
+            self.assertIn(str(dst / "teams.json"), calls)
+            self.assertFalse((dst / ".portable-restore-pending.json").exists())
             for name, before in original.items():
                 self.assertEqual((dst / name).read_bytes(), before, name)
 

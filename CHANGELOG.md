@@ -5,7 +5,9 @@
 - Harden dashboard and CLI update coordination: root-owned update status, logs and shared lock outside the runtime/data directories writable by the web service. Bind the validated branch to a single detached systemd job rather than a separate mutable target request; retire the redundant sudo launcher. Preserve historical logs in their old location without copying them into the privileged state directory.
 - Detect interrupted persisted update jobs using the observed systemd service state, keeping the previous log available without rewriting it or claiming recovery. Root-only updater state migration, actual systemd scheduling, interrupted upgrades and rollback on hardware still require validation.
 
-Validation: 2,081 tests run (2,066 passed, 15 expected skips, no failures). Added isolated lock/job scheduling, failed launch, bounded progress and interrupted-state regressions.
+- Make selective portable settings restores recoverable after process or power interruption: serialize portable writes, durably record and checksum the original configuration before replacement, and replay interrupted transactions at web-service startup. Reject corrupt or unsafe recovery snapshots before changing any files; preserve the journal for manual diagnosis. Hardware, network and administrator settings remain outside the transaction.
+
+Validation: 2,087 tests run (2,072 passed, 15 expected skips, no failures). Added isolated update job scheduling, failed launch, bounded progress, interrupted-state and actual subprocess-exit restore/recovery regressions. Real Raspberry Pi filesystem and restart validation remains pending.
 
 ## v0.11.0 (2026-12-14)
 

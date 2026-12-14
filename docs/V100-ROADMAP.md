@@ -37,4 +37,5 @@ Status: v0.11.0 released on 2026-12-14; v0.12.0 reliability and compatibility is
 - [x] Brightness presets and temporary brightness override — automated tests and operator-confirmed physical override.
 - [ ] v0.12.0 audit, failure testing, clean-install certification.
   - Updater job isolation, root-owned state and interruption visibility: initial development implementation; test on real systemd and during an actual upgrade before release.
+  - Durable portable settings restore: automatic rollback after an interrupted process, tested with abrupt subprocess exits and interrupted recovery. Real Raspberry Pi restart/restore validation remains pending.
 - [ ] v1.0 RC soak, physical validation and documentation.

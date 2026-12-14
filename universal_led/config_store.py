@@ -1,12 +1,12 @@
 """Native configuration storage: validated, atomic writes with backups."""
 from __future__ import annotations
 import json
-import os
-import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from .colors import load_palette, normalize_team_colors, normalize_scoreboard_colors
 from .nhl_colors import NHL_TEAM_COLORS
+from .config_transaction import (atomic_write, configuration_lock, read_regular,
+                                 require_no_pending_restore)
 
 def read_config(directory: str | Path):
     root=Path(directory)
@@ -45,25 +45,22 @@ def save_config(directory: str | Path, section: str, values: dict):
             raise ValueError('Unknown NHL team color keys')
     else:
         normalized=normalize_scoreboard_colors(values)
+    payload=(json.dumps(normalized,indent=2)+'\n').encode('utf-8')
+    if len(payload)>1024*1024:
+        raise ValueError('Configuration file exceeds size limit')
     root=Path(directory)
-    root.mkdir(parents=True,exist_ok=True)
-    path=root/(section+'.json')
-    # Only override values are persisted, never rewrite built-in defaults.
-    backup_dir=root/'backups'
-    backup_dir.mkdir(exist_ok=True)
-    if path.exists():
-        stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
-        backup=backup_dir/(section+'-'+stamp+'.json')
-        backup.write_bytes(path.read_bytes())
-    fd,tmp=tempfile.mkstemp(prefix='.'+section+'-',suffix='.tmp',dir=root)
-    try:
-        with os.fdopen(fd,'w',encoding='utf-8') as stream:
-            json.dump(normalized,stream,indent=2)
-            stream.write('\n')
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(tmp,path)
-    finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+    with configuration_lock(root):
+        require_no_pending_restore(root)
+        path=root/(section+'.json')
+        # Only override values are persisted, never rewrite built-in defaults.
+        backup_dir=root/'backups'
+        if backup_dir.is_symlink():
+            raise ValueError('Backup directory cannot be symlinked')
+        backup_dir.mkdir(mode=0o700,exist_ok=True)
+        previous=read_regular(path,1024*1024)
+        if previous is not None:
+            stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+            backup=backup_dir/(section+'-'+stamp+'.json')
+            atomic_write(backup,previous,prefix='.config-backup-')
+        atomic_write(path,payload,prefix='.'+section+'-')
     return normalized
