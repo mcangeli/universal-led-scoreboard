@@ -126,6 +126,8 @@ See [LICENSE](LICENSE) for this repository's license. Reused code, artwork, logo
 
 Enable the optional 3-day forecast under **Display → Time & Weather**. It shows the next three local days together and uses one 15-second idle slot.
 
+**Matrix Hardware → Brightness presets** fills the normal and night brightness inputs for a bright room, indoor use or low light; explicitly save and apply the settings to use them. **Temporary Brightness** requests a physical level for 15, 30, 60 or 120 minutes without restarting either service or changing the saved schedule. Choose **Resume Schedule** to cancel. Expiry uses a boot-local monotonic deadline, and a reboot clears the request. The browser preview is not a brightness-calibrated hardware simulation; the dashboard reports the requested level, not a measured physical intensity.
+
 A small red pixel in the bottom-right corner of the matrix and browser preview means a newer commit is available on the installed update branch. ULS checks at startup and about every six hours. Use **System → Software Updates** to review and install it.
 
 ## Changelog

@@ -6,6 +6,7 @@ from pathlib import Path
 import signal
 import time
 from .brightness_schedule import BrightnessController
+from .brightness_override import read_override
 from .display import splash
 from .frame_bridge import read_frame
 from .matrix_output import create_matrix, draw_frame
@@ -42,8 +43,11 @@ def main():
         mapping, brightness, slowdown, interval = (
             args.mapping, args.brightness, args.gpio_slowdown, args.interval
         )
+    def requested_brightness():
+        override = read_override()
+        return override["brightness"] if override else None
     dimming = BrightnessController(brightness, settings["brightness_schedule"],
-                                   datetime.now(timezone.utc))
+                                   datetime.now(timezone.utc), requested_brightness())
     matrix = create_matrix(gpio_mapping=mapping, brightness=dimming.current,
                            gpio_slowdown=slowdown)
     running = True
@@ -61,7 +65,7 @@ def main():
         canvas = draw_frame(matrix, frame, canvas=canvas)
         last_frame = frame
     def check_brightness():
-        if dimming.update(matrix, datetime.now(timezone.utc)):
+        if dimming.update(matrix, datetime.now(timezone.utc), requested_brightness()):
             # The driver encodes brightness when pixels are drawn. Redraw even
             # if the source frame (including a setup page) has not changed.
             draw(last_frame)

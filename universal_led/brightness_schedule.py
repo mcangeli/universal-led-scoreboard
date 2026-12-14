@@ -129,13 +129,18 @@ def preview(settings, at=None):
 
 class BrightnessController:
     """Apply only transitions; caller redraws the currently visible content."""
-    def __init__(self, daytime, schedule, instant):
+    def __init__(self, daytime, schedule, instant, override=None):
         self.daytime = daytime
         self.schedule = schedule
-        self.current = evaluate(daytime, schedule, instant)['brightness']
+        self.current = self._desired(instant, override)
 
-    def update(self, matrix, instant):
-        desired = evaluate(self.daytime, self.schedule, instant)['brightness']
+    def _desired(self, instant, override):
+        if type(override) is int and 1 <= override <= 100:
+            return override
+        return evaluate(self.daytime, self.schedule, instant)['brightness']
+
+    def update(self, matrix, instant, override=None):
+        desired = self._desired(instant, override)
         if desired == self.current:
             return False
         matrix.brightness = desired

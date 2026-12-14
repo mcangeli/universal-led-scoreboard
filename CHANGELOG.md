@@ -10,7 +10,9 @@
 
 - Improve official plugin discovery with a searchable, responsive catalog, categories, installed/newer-listed-version filters and synthetic 64×32 previews rendered from a reviewed plugin snapshot. Update the offline fallback to all six official plugins. Catalog compatibility metadata is advisory; pinned manifest review still precedes installation/update. Unknown and custom plugins remain reviewable, and no downloaded plugin code runs during browsing.
 
-Validation: 2,062 tests run (2,047 passed, 15 expected skips, no failures). New tests cover authenticated routes, setup persistence, no configuration writes, the guide's front-end flow, report redaction, numeric branch ordering, advanced selection, installed-branch status, catalog search, snapshot previews and advisory update/compatibility metadata. Physical and fresh-install validation pending.
+- Add Bright Room, Indoor and Low Light matrix brightness presets that fill the normal/night fields without saving. Add authenticated temporary brightness requests for 15, 30, 60 or 120 minutes, with immediate cancellation and monotonic expiry. The physical worker redraws unchanged frames without restarting, resumes the current saved schedule at expiry, and ignores malformed or absent runtime state. No saved settings, display rotation or live-game rules change.
+
+Validation: 2,069 tests run (2,054 passed, 15 expected skips, no failures). New tests cover authenticated routes, setup persistence, no configuration writes, the guide's front-end flow, report redaction, numeric branch ordering, advanced selection, installed-branch status, catalog search, snapshot previews and advisory update/compatibility metadata, brightness presets, authenticated timed override, expiration and physical-worker redraw. Physical and fresh-install validation pending.
 
 ## v0.10.0 (2026-12-14)
 
