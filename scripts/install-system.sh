@@ -8,11 +8,13 @@ DATA=/var/lib/uls
 WEB_UNIT=/etc/systemd/system/uls-web.service
 BRANCH=main
 MODE=emulator
+WIRING=
 RESUME=0
 REPO=https://github.com/mcangeli/universal-led-scoreboard.git
-usage() { echo "Usage: bash scripts/install-system.sh [--mode emulator|physical] [--branch BRANCH] [--resume]"; }
+usage() { echo "Usage: bash scripts/install-system.sh [--mode emulator|physical] [--wiring standard|quality] [--branch BRANCH] [--resume]"; }
 while (($#)); do
   case "$1" in
+    --wiring) (($# >= 2)) || { usage >&2; exit 2; }; WIRING="$2"; shift 2 ;;
     --resume) RESUME=1; shift ;;
     --mode) (($# >= 2)) || { usage >&2; exit 2; }; MODE="$2"; shift 2 ;;
     --branch) (($# >= 2)) || { usage >&2; exit 2; }; BRANCH="$2"; shift 2 ;;
@@ -21,6 +23,7 @@ while (($#)); do
   esac
 done
 [[ "$MODE" == emulator || "$MODE" == physical ]] || { usage >&2; exit 2; }
+[[ -z "$WIRING" || ( "$MODE" == physical && ( "$WIRING" == standard || "$WIRING" == quality ) ) ]] || { usage >&2; exit 2; }
 [[ "$BRANCH" =~ ^[a-zA-Z0-9._/-]{1,160}$ && "$BRANCH" != *..* && "$BRANCH" != /* && "$BRANCH" != */ ]] || { echo "Invalid branch" >&2; exit 2; }
 (( EUID != 0 )) || { echo "Run as a regular sudo-enabled user, not root." >&2; exit 1; }
 [[ "$(uname -m)" == aarch64 ]] || { echo "Raspberry Pi OS 64-bit (aarch64) is required." >&2; exit 1; }
@@ -112,6 +115,26 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 EOF
+# Select the wiring before building the driver. Resume a saved mapping unchanged.
+if [[ "$MODE" == physical ]]; then
+  if (( RESUME )) && sudo test -f "$CONFIG/matrix.json"; then
+    saved=$(cd "$APP" && sudo -u uls "$VENV/bin/python" -c 'from universal_led.matrix_settings import load_matrix_settings; print(load_matrix_settings("/etc/uls/matrix.json")["mapping"])')
+    if [[ "$saved" == adafruit-hat-pwm ]]; then previous=quality; else previous=standard; fi
+    [[ -z "$WIRING" || "$WIRING" == "$previous" ]] || { echo "Resume must match the saved wiring."; exit 1; }
+    WIRING=$previous
+  fi
+  if [[ -z "$WIRING" ]]; then
+    echo "Adafruit HAT / Bonnet wiring"
+    echo "  1) Standard - no jumper, audio unchanged (default)"
+    echo "  2) Quality - GPIO4 to GPIO18 jumper installed. Disables onboard audio and requires reboot."
+    read -r -p "Choose 1 or 2 [1]: " choice
+    case "${choice,,}" in
+      1|standard|"") WIRING=standard ;;
+      2|quality) WIRING=quality ;;
+      *) echo "Invalid wiring selection." >&2; exit 2 ;;
+    esac
+  fi
+fi
 if [[ "$MODE" == physical ]]; then
   echo "Building physical HUB75 driver (this can take several minutes)..."
   sudo apt-get install -y cython3 cmake ninja-build python3-setuptools python3-pil python3-pil.imagetk
@@ -152,12 +175,48 @@ sudo bash "$APP/scripts/provision-hotspot.sh"
 sudo bash "$APP/scripts/install-wifi-hotspot-maintenance.sh"
 sudo bash "$APP/scripts/install-dashboard-restart-helper.sh"
 sudo bash "$APP/scripts/install-dashboard-update-helper.sh"
+if [[ "$WIRING" == quality ]]; then
+  echo "Quality selected. Configuring Adafruit HAT PWM and disabling onboard audio."
+  (cd "$APP" && sudo -u uls "$VENV/bin/python" - <<'PY'
+from pathlib import Path
+import json
+import os
+import tempfile
+from universal_led.matrix_settings import load_matrix_settings
+
+path = Path('/etc/uls/matrix.json')
+if path.is_symlink():
+    raise SystemExit('Unsafe matrix settings path')
+settings = load_matrix_settings(path)
+settings['mapping'] = 'adafruit-hat-pwm'
+with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, delete=False) as stream:
+    json.dump(settings, stream)
+    stream.flush()
+    os.fsync(stream.fileno())
+os.replace(stream.name, path)
+PY
+  )
+  sudo python3 -I "$APP/scripts/configure-matrix-quality.py"
+fi
 sudo systemctl daemon-reload
 sudo systemctl enable --now uls-web.service
 if [[ "$MODE" == physical ]]; then
   sudo systemctl enable uls-matrix.service
-  sudo bash "$APP/scripts/uls-matrix-control" apply
+  if [[ "$WIRING" != quality ]]; then
+    sudo bash "$APP/scripts/uls-matrix-control" apply
+  fi
 fi
 echo "ULS installation finished. Dashboard: http://$(hostname -I | awk '{print $1}'):8080/"
 echo "Check: sudo systemctl status uls-web.service"
-if [[ "$MODE" == physical ]]; then echo "Check: sudo ulsctl health"; else echo "Emulator mode: no matrix service was installed."; fi
+if [[ "$WIRING" == quality ]]; then
+  echo "Quality mode requires a reboot. The panel will start after reboot. Then run sudo ulsctl health."
+  if read -r -p "Reboot now? SSH will disconnect. [y/N] " answer && [[ "${answer,,}" =~ ^y(es)?$ ]]; then
+    sudo systemctl reboot
+  else
+    echo "When ready, run sudo reboot."
+  fi
+elif [[ "$MODE" == physical ]]; then
+  echo "Check: sudo ulsctl health"
+else
+  echo "Emulator mode: no matrix service was installed."
+fi

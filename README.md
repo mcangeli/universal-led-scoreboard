@@ -65,6 +65,8 @@ For a physical 64×32 matrix with a compatible Adafruit HAT mapping:
 bash scripts/install-system.sh --mode physical --branch feature/0.12.0-reliability
 ```
 
+At the wiring prompt, choose **1 — Standard** for an unmodified Adafruit HAT or Bonnet. Choose **2 — Quality** only with the GPIO4–GPIO18 jumper already fitted. Quality selects Adafruit HAT PWM and disables onboard audio. Answer **y** to reboot when prompted. The panel starts after reboot. Reconnect over SSH and run `sudo ulsctl health`.
+
 For browser-only use:
 
 ```bash

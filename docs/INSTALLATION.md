@@ -27,6 +27,8 @@ Run the system installer from the checkout as a regular sudo-enabled user. For a
 bash scripts/install-system.sh --mode physical --branch feature/0.12.0-reliability
 ```
 
+At the wiring prompt, choose **1 — Standard** for an unmodified Adafruit HAT or Bonnet. Choose **2 — Quality** only with the GPIO4–GPIO18 jumper already fitted. Quality selects Adafruit HAT PWM and disables onboard audio. Answer **y** to reboot when prompted. The panel starts after reboot. Reconnect over SSH and run `sudo ulsctl health`.
+
 For browser-only testing without an LED matrix:
 
 ```bash
@@ -38,6 +40,14 @@ For a deliberate candidate-branch installation, check out that branch and pass t
 The installer will prompt for an administrator password (minimum 12 characters), execute the tests, install restricted dashboard restart/update helpers, and enable system services. After installation, the System page provides **Check for Updates** and **Install Update** controls with a persisted update log. Dashboard updates have been validated on the existing Pi 3 installation; fresh-image emulator provisioning has now been verified on Raspberry Pi 5, while physical-driver provisioning remains to be checked. The physical mode compiles the RGB matrix driver and uses default mapping `adafruit-hat`, brightness `40`, GPIO slowdown `4`. These defaults are hardware-specific and must be checked before physical testing. Keep the panel's power supply disconnected while assembling wiring.
 
 Legacy user-service installation and staged cutover scripts were retired in v0.9 development. Use `scripts/install-system.sh` for fresh installations. Existing system-service installations should use the dashboard updater; older user-service installations require a manual migration plan and backup rather than running retired scripts.
+
+## Quality mode and reboot
+
+The physical installer also accepts `--wiring quality` to skip the wiring question. Standard is the default. Emulator and Standard leave audio untouched. Resume preserves the saved mapping. No separate Adafruit installer is needed. Quality changes the Pi's onboard audio setting and blacklists `snd_bcm2835`. USB audio remains an option. If reboot is deferred, run `sudo reboot` before applying matrix settings.
+
+After reboot, confirm **Physical Matrix Settings → Adafruit HAT PWM** and check that `lsmod | grep snd_bcm2835` prints nothing. If the driver remains loaded, the PWM worker refuses to start. Inspect `sudo journalctl -u uls-matrix.service -n 40` locally.
+
+To reverse the change, stop and disable the matrix service first. Remove the jumper only with power disconnected. Return to the Standard mapping before restarting the panel. Restore the original audio settings from `/boot/firmware/config.txt.pre-uls-quality`, preserving any subsequent boot edits, remove only the ULS-created `/etc/modprobe.d/uls-matrix-quality.conf`, and reboot.
 
 ## Known-good deployed layout (existing installations)
 

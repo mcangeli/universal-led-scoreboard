@@ -43,6 +43,8 @@ def main():
         mapping, brightness, slowdown, interval = (
             args.mapping, args.brightness, args.gpio_slowdown, args.interval
         )
+    if mapping == "adafruit-hat-pwm" and Path("/sys/module/snd_bcm2835").exists():
+        parser.error("Adafruit HAT PWM conflicts with onboard audio. Reboot after Quality setup and verify snd_bcm2835 is disabled.")
     def requested_brightness():
         override = read_override()
         return override["brightness"] if override else None
