@@ -44,27 +44,31 @@ The browser-only emulator does not require a matrix or HAT. Do not connect or di
 
 ## Installation
 
-The supported installation uses `scripts/install-system.sh` and provisions `uls-web.service` and `uls-matrix.service`.
+**v1.0.0-rc.1 is for acceptance testing.** Keep production on stable main. Choose one mode below and use a regular sudo-enabled account. See the [physical acceptance checklist](docs/V100-RC-CHECKLIST.md) and [one-time updater bootstrap](docs/UPDATER-BOOTSTRAP.md).
 
-Start with a fresh Raspberry Pi OS Trixie image, configure SSH/networking and install Git:
+Fresh recovery Wi-Fi uses `Universal-LED-Setup` with public password `ULS-Setup`. Change it under **Wi-Fi & Hotspot** on your trusted LAN before disconnecting. Keep the administrator password separate. [Recover without a panel](docs/INSTALLATION.md#recovery-hotspot-provisioning).
+
+The supported installation uses `scripts/install-system.sh` and provisions `uls-web.service` and, in physical mode only, `uls-matrix.service`.
+
+Start with a fresh Raspberry Pi OS Lite Trixie 64-bit image, configure SSH/networking and install Git:
 
 ```bash
 sudo apt update
 sudo apt install -y git
-git clone https://github.com/mcangeli/universal-led-scoreboard.git
+git clone --branch feature/0.12.0-reliability https://github.com/mcangeli/universal-led-scoreboard.git
 cd universal-led-scoreboard
 ```
 
 For a physical 64×32 matrix with a compatible Adafruit HAT mapping:
 
 ```bash
-bash scripts/install-system.sh --mode physical
+bash scripts/install-system.sh --mode physical --branch feature/0.12.0-reliability
 ```
 
 For browser-only use:
 
 ```bash
-bash scripts/install-system.sh --mode emulator
+bash scripts/install-system.sh --mode emulator --branch feature/0.12.0-reliability
 ```
 
 The installer prompts for an administrator password (minimum 12 characters), runs validation and provisions the services. Physical-mode defaults, including mapping and GPIO timing, must be checked against your hardware. For branch-specific testing, consult the installer options and [installation guide](docs/INSTALLATION.md); use a stable release for production deployments.

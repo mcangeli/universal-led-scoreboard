@@ -41,4 +41,4 @@ Status: v0.11.0 released on 2026-12-14; v0.12.0 reliability and compatibility is
   - Plugin scheduling faults: isolated and quarantined in deterministic tests; faulty-plugin hardware testing remains pending.
   - Installer resume: missing credentials and first-run progress, plus hotspot permission isolation covered in simulated installer tests; fresh-card installation still required.
   - Durable portable settings restore: automatic rollback after an interrupted process, tested with abrupt subprocess exits and interrupted recovery. Real Raspberry Pi restart/restore validation remains pending.
-- [ ] v1.0 RC soak, physical validation and documentation.
+- [ ] [v1.0.0-rc.1 acceptance](V100-RC-CHECKLIST.md), hardware validation and extended soak.

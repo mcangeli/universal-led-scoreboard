@@ -4,6 +4,7 @@ import ipaddress
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 
@@ -17,13 +18,35 @@ def command(args, timeout=55, input=None):
                           timeout=timeout, check=False)
 
 
+def store_recovery_password(password, directory='/etc/uls/secrets'):
+    """Replace the fallback inside a pinned private directory, never via a link."""
+    folder = os.open(directory, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        info = os.fstat(folder)
+        if info.st_uid != 0 or info.st_mode & 0o077:
+            raise PermissionError('Unsafe recovery directory')
+        name = '.hotspot-' + secrets.token_hex(12)
+        fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=folder)
+        try:
+            with os.fdopen(fd, 'w') as stream:
+                stream.write(password + '\n')
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(name, 'hotspot-password', src_dir_fd=folder, dst_dir_fd=folder)
+        except BaseException:
+            os.unlink(name, dir_fd=folder)
+            raise
+    finally:
+        os.close(folder)
+
+
 def execute(data, *, run=command):
     if os.geteuid() != 0:
         raise PermissionError('Root required')
     if not isinstance(data, dict):
         raise ValueError('JSON object required')
     action = data.get('action')
-    if action not in ('connect_saved', 'connect_new', 'confirm', 'hotspot', 'hotspot_password'):
+    if action not in ('connect_saved', 'connect_new', 'confirm', 'hotspot', 'hotspot_password', 'hotspot_view', 'hotspot_status', 'hotspot_reset'):
         raise ValueError('Unsupported action')
     if action == 'confirm':
         if set(data) != {'action', 'token'} or not isinstance(data['token'], str) or not TOKEN.fullmatch(data['token']):
@@ -47,7 +70,32 @@ def execute(data, *, run=command):
         if active.returncode != 0 or not active.stdout.strip() or active.stdout.strip() in (previous, '--'):
             return {'confirmed': False, 'reason': 'new_connection_not_verified'}
         return confirm_recovery(data['token'])
-    if action == 'hotspot_password':
+    if action.startswith('hotspot_'):
+        name = 'Universal-LED-Setup'
+        default = 'ULS-Setup'
+
+        def read_password():
+            result = run(['nmcli', '--escape', 'no', '--show-secrets', '-g',
+                          '802-11-wireless-security.psk', 'connection', 'show', 'id', name])
+            value = result.stdout.removesuffix('\n')
+            if result.returncode or not value or '\n' in value:
+                raise ValueError('Recovery password unavailable')
+            return value
+
+        if action != 'hotspot_password':
+            if set(data) != {'action'}:
+                raise ValueError('Unexpected hotspot fields')
+            if action == 'hotspot_reset':
+                data = {'action': 'hotspot_password', 'password': default}
+            else:
+                mode = run(['nmcli', '-g', '802-11-wireless.mode', 'connection', 'show', 'id', name])
+                if mode.returncode or mode.stdout.splitlines() != ['ap']:
+                    raise ValueError('Recovery hotspot unavailable')
+                value = read_password()
+                response = {'ok': True, 'default': value == default}
+                if action == 'hotspot_view':
+                    response['password'] = value
+                return response
         if set(data) != {'action', 'password'}:
             raise ValueError('Invalid hotspot password request')
         password = data['password']
@@ -65,11 +113,18 @@ def execute(data, *, run=command):
             raise ValueError('Change the hotspot password after leaving setup mode')
         # Interactive editor receives commands over stdin, keeping the secret
         # out of process arguments. Quote through the nmcli editor parser.
-        if any(c in password for c in ('\\\\', '"', "'", '\\n', '\\r')):
-            raise ValueError('Password cannot contain quotes or backslashes')
-        script = 'set wifi-sec.psk "' + password + '"\\nsave persistent\\nquit\\n'
-        result = run(['nmcli', 'connection', 'edit', 'Universal-LED-Setup'], input=script)
-        return {'ok': result.returncode == 0, 'message': 'Hotspot password saved for next activation' if result.returncode == 0 else 'Hotspot password update failed'}
+        if password != password.strip() or any(c in password for c in ('\\', '"', "'")):
+            raise ValueError('Avoid quotes, backslashes and leading or trailing whitespace')
+        script = 'set wifi-sec.psk ' + password + '\nsave persistent\nquit\n'
+        result = run(['nmcli', 'connection', 'edit', name], input=script)
+        if result.returncode or read_password() != password:
+            return {'ok': False, 'error': 'Hotspot password verification failed'}
+        try:
+            store_recovery_password(password)
+        except OSError:
+            return {'ok': False, 'error': 'Password changed but private backup failed. Run hotspot provisioning locally.'}
+        return {'ok': True, 'default': password == default,
+                'message': 'Hotspot password saved for next activation'}
     if action == 'hotspot':
         if set(data) != {'action', 'enabled'} or type(data['enabled']) is not bool:
             raise ValueError('Invalid hotspot request')

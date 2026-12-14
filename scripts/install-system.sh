@@ -54,7 +54,7 @@ sudo install -d -o uls -g uls -m 0700 "$DATA/plugins"
 sudo install -d -o uls -g uls -m 0755 /run/uls
 echo "Cloning scoreboard..."
 if (( ! RESUME )); then
-  git clone --branch "$BRANCH" --single-branch "$REPO" "$APP"
+  (umask 022; git clone --branch "$BRANCH" --single-branch "$REPO" "$APP")
   sudo python3 -m venv "$VENV"
   sudo chown -R "$USER:$(id -gn)" "$VENV"
 else

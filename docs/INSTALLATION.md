@@ -1,6 +1,8 @@
 # Installation and first-run guide
 
-**Supported installation:** Raspberry Pi OS Trixie 64-bit using system-level services. Release-specific acceptance results and remaining checks are recorded in [CHANGELOG](../CHANGELOG.md) and the applicable release checklist. Do not wipe a working scoreboard. The supported installation uses system-level `uls-web.service` and `uls-matrix.service`.
+**Supported installation:** Raspberry Pi OS Trixie 64-bit using system-level services. Release-specific acceptance results and remaining checks are recorded in [CHANGELOG](../CHANGELOG.md) and the applicable release checklist. Do not wipe a working scoreboard. The supported installation uses system-level `uls-web.service` and, in physical mode only, `uls-matrix.service`.
+
+These commands install **v1.0.0-rc.1** from the reliability branch. Keep main on production. Use a separate card and choose exactly one mode. [Acceptance checklist](V100-RC-CHECKLIST.md) · [Affected development Pi bootstrap](UPDATER-BOOTSTRAP.md)
 
 ## Before a clean-install test
 
@@ -8,12 +10,12 @@
 2. Record hardware mapping, brightness, and any driver-specific settings from the known-good device. Never publish administrator passwords, API keys, or Wi-Fi credentials.
 3. Flash Raspberry Pi OS Lite 64-bit **Trixie** (required; Bookworm is unsupported) and configure SSH and networking using Raspberry Pi Imager.
 4. Boot and verify SSH, network connectivity, system clock, and OS version.
-5. Clone the repository (default branch):
+5. Clone the candidate branch:
 
 ```bash
 sudo apt update
 sudo apt install -y git
-git clone https://github.com/mcangeli/universal-led-scoreboard.git
+git clone --branch feature/0.12.0-reliability https://github.com/mcangeli/universal-led-scoreboard.git
 cd universal-led-scoreboard
 python3 --version
 cat /etc/os-release
@@ -22,13 +24,13 @@ cat /etc/os-release
 Run the system installer from the checkout as a regular sudo-enabled user. For a Pi with a physical 64×32 HUB75 panel and compatible Adafruit HAT mapping:
 
 ```bash
-bash scripts/install-system.sh --mode physical
+bash scripts/install-system.sh --mode physical --branch feature/0.12.0-reliability
 ```
 
 For browser-only testing without an LED matrix:
 
 ```bash
-bash scripts/install-system.sh --mode emulator
+bash scripts/install-system.sh --mode emulator --branch feature/0.12.0-reliability
 ```
 
 For a deliberate candidate-branch installation, check out that branch and pass the same name with `--branch BRANCH`; the installer defaults to `main` regardless of the local checkout. For an interrupted installation, verify the original branch/mode first, then repeat the same install command with `--resume`. Resume requires the existing checkout and virtual environment to be present. It preserves existing administrator credentials and guide progress; if password creation was not reached, it prompts for the initial password. If the credential file is empty, nonregular, or a symlink, resume stops for local diagnosis rather than overwriting it. The dedicated hotspot secrets directory remains root-owned.
@@ -109,13 +111,11 @@ Open the dashboard, sign in, check **System → Software Updates**, and confirm 
 
 ## Recovery hotspot provisioning
 
-The system installer provisions a dedicated NetworkManager access-point profile named `Universal-LED-Setup` and generates a unique 32-character-ish password in `/etc/uls/secrets/hotspot-password` (root-only, mode 0600). The profile does not autoconnect. The installed recovery timer checks after 90 seconds at boot and then every two minutes; it leaves connected Wi-Fi, connected Ethernet, an active hotspot, and in-progress configuration alone. If Wi-Fi is disconnected, it tries saved client profiles before activating the dedicated hotspot. To retrieve the initial password locally:
+Fresh installs use SSID `Universal-LED-Setup` and password `ULS-Setup`. This is public. On a trusted LAN, sign in with your installer-created administrator password, follow the setup guide and open **Wi-Fi & Hotspot**. Change the recovery password before depending on it. Use 8–63 printable ASCII characters without quotes, backslashes or surrounding spaces. View reveals the saved password for 15 seconds. Reset restores the public default after confirmation. Change and reset require an inactive hotspot. These controls use the authenticated dashboard over local HTTP. Avoid untrusted networks and screen sharing.
 
-```bash
-sudo cat /etc/uls/secrets/hotspot-password
-```
+**Without a matrix**, wait for the recovery timer (first check after 90 seconds, then every two minutes). Connected Ethernet or working client Wi-Fi suppresses fallback. When saved networks fail, join the setup SSID using the saved password, stay connected despite the no-internet warning and open the Wi-Fi gateway address on port 8080, usually `http://10.42.0.1:8080/`. Sign in, scan and join your normal network. Reconnect your phone to that LAN. If the password is lost, attach Ethernet and use the authenticated controls, or use the private local command below.
 
-The dashboard's Wi-Fi settings use a separate root-owned, narrowly scoped control helper to change the AP password. Changing it in the dashboard updates NetworkManager, not the original one-time installation secret; the initial password file should not be treated as authoritative after a change. Never include hotspot passwords in support logs.
+NetworkManager is authoritative. The root-only fallback at `/etc/uls/secrets/hotspot-password` is synchronized on provisioning and password changes. Upgrades retain the existing AP password. To repair an incomplete profile locally after installation, run `sudo bash /opt/uls/app/scripts/provision-hotspot.sh` with the current Wi-Fi helper installed. This does not activate the AP. Keep credentials out of support logs.
 
 ### Setup from the physical display
 
@@ -127,13 +127,13 @@ When the dedicated recovery AP is active, the physical 64×32 board interrupts n
 4. Sign in with the existing configurator administrator password, open Wi-Fi & Hotspot, scan, and choose your network. The board verifies the new local connection before canceling rollback; the phone may disconnect from the hotspot as expected. Rejoin the new network to access the dashboard. If the connection cannot be verified, rollback retains the previous hotspot.
 5. Normal physical rotation resumes after the AP stops. The private snapshot is refreshed every five seconds and expires after 30 seconds if probing stops. A normal LAN connection without internet does not activate the AP.
 
-The board reads the current AP password from NetworkManager, not the original provisioning file. Hotspot password changes must be made with the AP inactive. Credentials appear only on the physical matrix, not in the public browser preview, web API, normal PPM framebuffer, or logs. The root-owned snapshot is accessible to the matrix driver's local daemon group, not the ULS web account.
+The board reads the current AP password from NetworkManager, not the original provisioning file. Hotspot password changes must be made with the AP inactive. Only explicit authenticated viewing reveals the password in the dashboard. Previews, the normal framebuffer and diagnostics omit it. The root-owned snapshot is accessible to the matrix driver's local daemon group, not the ULS web account.
 
 For troubleshooting, check `systemctl status universal-led-wifi-maintain.timer universal-led-wifi-display.timer` over Ethernet or locally. Do not copy the private runtime snapshot into a support log. Physical hotspot activation, Wi-Fi scanning from AP mode, and the LED driver's permissions still require Raspberry Pi acceptance testing.
 
 ## Portable backup
 
-Release-specific validation and limitations are recorded in the [changelog](../CHANGELOG.md) and [v0.8.0 checklist](V080-RELEASE-CHECKLIST.md). The default installer branch is `main`; use `--branch` only for deliberate development testing.
+Release-specific validation and limitations are recorded in the [changelog](../CHANGELOG.md) and [RC checklist](V100-RC-CHECKLIST.md). The default installer branch is `main`; use `--branch` only for deliberate development testing.
 
 The Dashboard maintenance section provides portable configuration backup export and selective import. Archives can be moved between Pi 3 and Pi 5, and export filenames include the source hostname. Imports create a recovery snapshot and require scoreboard services to restart before restored settings are loaded. Hardware configuration, Wi-Fi credentials and administrator credentials are excluded; a portable archive is **not** a complete device image or a software rollback. Protect archives that contain site-specific configuration.
 

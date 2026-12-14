@@ -1,0 +1,10 @@
+# v1.0.0-rc.1 acceptance record
+
+All boxes below require operator evidence. Record Pi model, OS, mode, exact SHA and outcome without secrets. Earlier Pi 5 WAN loss and automatic recovery passed per operator. The production Pi 3 stays on stable v0.11.0.
+
+- [ ] On scorbrd-dev use the [pinned bootstrap](UPDATER-BOOTSTRAP.md). Confirm the target SHA, clean tree, active web service and two HTTP 200 responses from /health. The emulator should report LoadState=not-found for the matrix. Check dashboard login, preview and retained settings.
+- [ ] On a disposable clone of the old Pi image with console access, run the bootstrap with one extra line immediately after the checksum passes and before invoking the temporary updater. Use `sudo sed -i '/^systemctl restart uls-web.service$/a false' "$tmp/update"` to fail after the deployment restart. Expect nonzero exit, one restoration message and verified rollback. Compare HEAD, branch and clean status against the recorded baseline, run `sudo ulsctl health` and confirm login. Repeat the unmodified bootstrap to update. Never inject failures on production or the new user's card.
+- [ ] Use the [fresh-card guide](INSTALLATION.md) for each mode separately. Confirm Trixie, aarch64, clean installer completion, initial admin login, setup guide progress across reboot, Health, preview and a working provider. On physical hardware check safe wiring, splash, 64×32 mapping, brightness and enabled/disabled behavior after update. Test interrupted install resume on a spare image.
+- [ ] Check the default warning, view, change, reset and change again. Verify the custom password survives reprovisioning and upgrade. With console access, test fallback and reconnection without a panel. Confirm no secret in preview or logs.
+- [ ] Cold boot with WAN blocked and LAN retained. Confirm LAN health, fallback content and stale score expiry. Restore WAN and observe fresh scores without restart. Test plugin failure isolation, fair rotation, portable restore and restart.
+- [ ] Record an extended soak and Pi 3 compatibility on separate media. Confirm operator acceptance before merge or final tag.

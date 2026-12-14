@@ -25,13 +25,13 @@ class ReleaseFoundationTests(unittest.TestCase):
 
     def test_hotspot_is_not_automatically_activated(self):
         source = (ROOT / 'scripts' / 'provision-hotspot.sh').read_text()
-        self.assertIn('secrets.token_urlsafe(24)', source)
-        self.assertIn('os.O_EXCL', source)
+        self.assertIn('ULS-Setup', source)
+        self.assertIn('store_recovery_password', source)
         self.assertIn('chmod 0600 "$SECRET_FILE"', source)
-        self.assertIn('connection.autoconnect no', source)
+        self.assertIn("'connection.autoconnect', 'no'", source)
         self.assertNotIn('nmcli connection up', source)
-        self.assertIn('nmcli connection edit', source)
-        self.assertIn('if (( NEW_PROFILE == 0 )); then', source)
+        self.assertIn("nm('connection', 'edit'", source)
+        self.assertIn('if not password:', source)
         self.assertIn('Existing recovery hotspot profile preserved.', source)
 
     def test_dashboard_worker_invokes_updater_via_bash(self):

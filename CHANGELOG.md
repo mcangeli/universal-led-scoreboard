@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.0-rc.1 (acceptance candidate)
+
+- Fresh installations use Universal-LED-Setup with the public password ULS-Setup. Change it on a trusted LAN. The authenticated dashboard can reveal, change and reset the recovery password. Upgrades preserve customized credentials and repair incomplete profiles from the private fallback.
+- The updater handles absent matrix units, checks deployed files as the service account and restores a verified checkout once after failure. Affected Pi installations need the [one-time bootstrap](docs/UPDATER-BOOTSTRAP.md).
+- Automated validation ran 2,126 tests with 2,111 passes, 15 root-only skips and zero failures. NetworkManager, systemd and Pi hardware acceptance, fresh-card installation and extended stability testing remain pending. See the [acceptance record](docs/V100-RC-CHECKLIST.md).
+
 ## v0.12.0 (development candidate)
 - Handle absent emulator matrix units, verify application reads as uls and limit rollback to the parent shell. See [bootstrap instructions](docs/UPDATER-BOOTSTRAP.md) for affected systems. Automated validation ran 2,119 tests with 15 skips and no failures.
 
