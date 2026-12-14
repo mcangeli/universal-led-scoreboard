@@ -33,6 +33,7 @@ Status: v0.10.0 released on 2026-12-14; v0.11.0 in development. The goal is a de
 - [x] Optional installation reporting and v0.10.0 release.
 - [ ] v0.11.0 guided setup and health dashboard — initial implementation and automated validation complete; Pi and fresh-install checks pending.
 - [ ] Cleaner branch picker — development implementation; Pi validation pending.
-- [ ] Catalog and display UX refinements.
+- [ ] Catalog search, categories, static previews and advisory compatibility/update status — implementation complete; Pi validation pending.
+- [ ] Display presets and temporary overrides.
 - [ ] v0.12.0 audit, failure testing, clean-install certification.
 - [ ] v1.0 RC soak, physical validation and documentation.

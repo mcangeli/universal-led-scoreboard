@@ -1,0 +1,47 @@
+{
+  "source_commit": "e683b36cade9710d34468ad03292dbc8b07fc0db",
+  "plugins": {
+    "swimming-fish": {
+      "category": "Animation",
+      "version": "0.2.0",
+      "api_version": 1,
+      "label": "Example animation frame",
+      "png": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAAqElEQVR42u3XQQ5AMBAFUEsLiQvYSVzEXRzOzpXcwZomTbRahPrRmeQn/wD/mQ5VFFWnOwQQQAABqemnWTHAtgcYOIHLZsvQ+lGzA8HZWEcXcYCr52ra+73jCAIEhvveNmXdIBnfAbvhSXv8KCAAa0gAAAwogIn6CbwdgrgdeL7Kct9CcVR+B043hNdpAgj4HYC5r+cCwP6YOAEusbwcjobS9s7ACWTOBqBjiTodjYO5AAAAAElFTkSuQmCC"
+    },
+    "disney-wait-times": {
+      "category": "Entertainment",
+      "version": "0.3.1",
+      "api_version": 1,
+      "label": "Sample attraction wait",
+      "png": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAA2ElEQVR42u2UwQ3DIAxFs1p36UJdqJP03Esu3aC9Wcgff0waE9L6iwOybOSHPyzLH+p9v5RLRappKmKdMw6ARASpmWOdlgA9FiKRs04gAQ76hbqcxlFTqVSYnutLlopgTrNEgqo8sHsSsVqxmkPmcwNU8wMtRJpAe6DNDgPYcN9WW9VpIOcsAMjgsVb4F+Q0lcdmIwBSqdSv6Pq4yaZcPFn2WIU5sd2XAP58Ban2XWd+e/e9AFhoTSYWAPtu+mc6ANKx/w2QPb+L/UexO8CIR7zNQhP9QrPpA/xJOeNW7ZjCAAAAAElFTkSuQmCC"
+    },
+    "daily-calendar": {
+      "category": "Productivity",
+      "version": "0.2.2",
+      "api_version": 1,
+      "label": "Sample calendar event",
+      "png": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAA6klEQVR42u1WOw6DMAzlkj1JD9FDdOldepIuXZi7d0BClv+klJcgWxYKz8lLHnYspukE9nleqDNQzpEL11caAshwxm3IYALUUNcCrLqC3YTfM1ACdhKQ6ULdCRjVrrf70F4Z7MHm+U1dRSi4vlKGDHnIE7IFMhwKGWVqQ06HBybAOQRegJV3+uHbBKg8sAz4Ww5QQv0KcBKdFyCr0WoGYQ8sKysLf0tfjxCRExbPIyy05+kZnUSc7ZdxEmGDQzOgCqBnshAmSUYBJWQdiD2p4wXI4lbLY1NR4Uto6x344yX2+0nDqkMzUIaxL83t/SRT4dDkAAAAAElFTkSuQmCC"
+    },
+    "santa-tracker": {
+      "category": "Seasonal",
+      "version": "0.1.1",
+      "api_version": 1,
+      "label": "Sample Christmas countdown",
+      "png": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAABB0lEQVR42u1USw4DIQj1YE2TnqaX7rK7rmffhYkxgA9UHPvhxUxG5PcESen3cNwuZeVtfcQViEQUijrcc63WykfPHkhAYPAPvNXc1FjW6z+TgPj1JwCaAdiqOiIB0IrOFcCa2ENvbbH/8RbCFdhDwDiFwFyyt1mv5xQIbMTzdZBtXkCf6xAJOQKGDtmLwTgxoNMrWVgBclvDBPjRqQTwnYn6rb7qak4fAuqdGStg9LCqhb6GgDpPLFPIQmDJCAoE/hrXx51s88ImRGedlZ498Tjw72s1WwF7KoU8l8xY+RAAHuvwra+X1SABLKkvrIQnkhkrh0fc20473wCZA2WL+/KDplAgYMAblFNlyxZ26KQAAAAASUVORK5CYII="
+    },
+    "mlb-lockout-timer": {
+      "category": "Sports",
+      "version": "0.1.0",
+      "api_version": 1,
+      "label": "Sample elapsed time",
+      "png": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAABLElEQVR42t1WMQ7DIAzkQ5m7dOnSj/c5XTJ2aytFRdQ2x5E4BII8WDb2+YhNCCGE+X4Nv7XoqSXaowh7UEvvFOEaUUeZVdllpHkBgaIOgHN7cLkk4l9ASwI4pz8BsoX4huSjKALkR+/3C7Qn4DwDeN5BC2mXyy1kWnL33vhrmi7DSQW99+P2FexNpbvvMzABXFatfVQCZhJhES4G3a2FGAJCr7XsOwMuBLTrGALmTpNArq/MBu6RAPCaaXcnAPacgQBz52i9UQt1+vc9CQH8TNDe7h4UwxA4+XN61PWcX4sASy4k7kktTCCPVa5e6NqidZ0Be2ux1hAwj2EnAhELo1cQMIvAGUEL8VgAvW4AmPNmzrjYNgIrh75pBnK5XAj4zwBuBlD0ihbacgt9ANcSiwxzZ6nRAAAAAElFTkSuQmCC"
+    },
+    "flight-tracker": {
+      "category": "Travel",
+      "version": "0.2.0",
+      "api_version": 1,
+      "label": "Sample radar (fictional aircraft)",
+      "png": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAABl0lEQVR42u1Yu20DMQy9SbyBV7C7NCkzgDdInQ1cZ5+skCFcu0lzfQQIIGgeP8+UZCtABEKQdZTxHn931LIsy+njk+a+Y7c/lPn1ey1Cm7QG9+NRoFcZRyA9z0JAWFeFy/c7e2D3dtzKXB5Qc2CLtQKyniYIcM/kCThWVwGFao7+I4aDyQJkHXkCgbRFHY9df9YqjWuUQBjT+FnSJwQCitjnT611Hn1CQSXALaoSSHrACZ5SEMAyalUt3/BbAuJvUQLhviijuD7igdYc0MuIFhLr10v9SQuE8PDiAyZlAU0SHpyRgDA8QoAT5oPvW/MQAvhBrq8S4DMnoxKOStD+cCO12txuvl/OiFrOA60EHu8B4Qc1nKYgICzKF38pB6YoRAJQeKTqi26J1ryRsuZWAl3exAIWJ6B2hckWN/zC4WK1S+q3EOiBVgLjvkZFSAhkKoH8Nc+IfmAbQj7oVgLdO7L/nniCWwmRuFYS+3dWdyd3r3shJMqtuFczPumN9M2ck6ygB1oJNN6N4rYf5YG+BJAcCN/WNH4Bg0CuOYKJO18AAAAASUVORK5CYII="
+    }
+  }
+}

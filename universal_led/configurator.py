@@ -100,6 +100,18 @@ section h2{font-size:clamp(21px,1.6vw,26px);line-height:1.25;margin:0 0 18px}
 .plugin-settings-actions{justify-content:flex-start;padding-top:14px;border-top:1px solid #31415e}
 .plugin-settings-actions p{margin:0;overflow-wrap:anywhere}
 @media(max-width:680px){.plugin-settings-editor{padding:12px}.plugin-settings-grid{grid-template-columns:minmax(0,1fr)}}
+
+.plugin-catalog-tile{grid-column:1/-1}
+.plugin-catalog-filters{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.plugin-catalog-filters label{flex:1 1 160px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.plugin-catalog-filters input,.plugin-catalog-filters select{width:100%;min-width:0;box-sizing:border-box}
+.plugin-catalog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}
+.plugin-catalog-card{display:flex;flex-direction:column;gap:8px;border:1px solid #31415e;background:#121f30;border-radius:8px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.plugin-catalog-card h4,.plugin-catalog-card p{margin:0}
+.plugin-catalog-card figure{margin:0;display:grid;gap:5px}
+.plugin-catalog-card img{width:100%;aspect-ratio:2/1;object-fit:contain;image-rendering:pixelated;background:#000;border:1px solid #31415e;border-radius:4px;box-sizing:border-box}
+.plugin-catalog-card .catalog-actions{margin-top:auto}
+.plugin-catalog-label{font-size:12px;color:#b5c8df}
 </style></head><body>
 <header><div><div class="eyebrow">UNIVERSAL LED SCOREBOARD</div><h1>Scoreboard Configurator</h1><span class="muted">__PREVIEW_VERSION__</span></div><span class="header-note">64 × 32 Display Manager</span></header>
 <div class="shell"><aside><div class="side-title">DISPLAY</div><nav aria-label="Configurator navigation"><button class="nav-item" type="button" onclick="showPage('dashboard')">◫ Dashboard</button> <button class="nav-item" type="button" onclick="showPage('sports')">⚾ Sports</button> <button class="nav-item" type="button" onclick="showPage('display')">▦ Display</button> <button class="nav-item" type="button" onclick="showPage('colors')">◉ Colors</button> <button class="nav-item" type="button" onclick="showPage('news')">▤ Content &amp; News</button> <button class="nav-item" type="button" onclick="showPage('wifi')">◈ Wi-Fi</button> <button class="nav-item" type="button" onclick="showPage('matrix-settings')">▦ Matrix Hardware</button> <button class="nav-item" type="button" onclick="showPage('plugins')">▧ Plugins</button> <button class="nav-item" type="button" onclick="showPage('system')">⚙ System</button> <button class="nav-item" type="button" onclick="showPage('health')">♡ Health</button> <button class="nav-item" type="button" onclick="showPage('setup')">✓ Setup guide</button></nav><div class="sidebar-footer"><a class="board-button" href="/board" target="_blank" rel="noopener">Open Board View ↗</a><button type="button" class="signout" onclick="logout()">Sign Out</button></div></aside><main><div id="onboarding-banner" class="dashboard-tile" hidden style="margin-bottom:12px"><strong>Setup guide in progress</strong> <button type="button" onclick="showPage('setup')">Return to setup guide</button></div><section data-page="dashboard" class="dashboard-page"><div class="page-heading"><div><p class="page-kicker">Board overview</p><h2>Dashboard</h2><p class="muted">Your current display configuration and feed health at a glance.</p></div></div><div class="dashboard-grid"><div class="dashboard-tile dashboard-tile-primary"><h3>Active Configuration</h3><p id="summary">Loading settings…</p></div><div class="dashboard-tile dashboard-tile-primary"><h3>Current Game</h3><p id="current-game" class="muted">Waiting for game information…</p></div><div class="dashboard-tile"><h3>MLB Feed Diagnostics <span id="feed-indicator" class="status-dot" aria-hidden="true"></span></h3><p id="feed-status" class="muted" role="status">MLB feed loading…</p></div><div class="dashboard-tile"><h3>Feed Refresh</h3><p id="last-refresh" class="muted">Last feed update: pending</p></div></div><h3>Rotation selection</h3><div class="dashboard-tile"><h3>Selected sport &amp; priority</h3><p id="dashboard-rotation" class="muted">Checking rotation…</p><p class="muted">Current source and idle rotation health.</p><details><summary>Eligible sources and last display</summary><ul id="rotation-sources"></ul></details></div><h3>System overview</h3><div class="dashboard-grid"><div class="dashboard-tile"><h3>Host &amp; Service</h3><p id="dashboard-host" class="muted" role="status">Checking device…</p></div><div class="dashboard-tile"><h3>Hardware &amp; Resources</h3><p id="dashboard-hardware" class="muted">Checking hardware…</p></div></div><h3>Configured sports</h3><p class="muted">Read-only configuration summary. Feed activity is shown only when available.</p><p id="dashboard-sports-summary" class="muted" role="status">Checking sport feed health…</p><div id="dashboard-sports" class="sports-overview-grid" aria-live="polite">Loading sports…</div><div class="dashboard-actions"><div><h3>Management</h3><p class="muted">Configuration and service actions live on their dedicated pages.</p></div><button type="button" onclick="showPage('system')">System Details</button><button type="button" onclick="showPage('sports')">Sports &amp; Rotation</button></div><details class="dashboard-maintenance"><summary>Maintenance tools (restart, export and import)</summary><div class="dashboard-actions"><div><h3>Scoreboard controls</h3><p class="muted">Board view updates independently every second. Restarting shows the startup splash without rebooting the Pi.</p></div><button type="button" id="restart-scoreboard" onclick="restartScoreboard()">Restart Scoreboard</button></div><p id="restart-status" class="muted" role="status" aria-live="polite"></p><div class="dashboard-actions"><div><h3>Portable Configuration Backup</h3><p class="muted">Download application settings and team colors. Hardware, Wi-Fi and credentials are excluded.</p></div><button type="button" id="download-backup" onclick="downloadBackup()">Download Backup</button></div><p id="backup-status" class="muted" role="status" aria-live="polite"></p><div class="dashboard-actions"><div><h3>Import Portable Backup</h3><p class="muted">Choose a ZIP, preview the changes, then explicitly restore selected sections. Device settings stay local.</p><input id="import-backup-file" type="file" accept=".zip,application/zip" onchange="previewBackup()"/></div></div><div id="import-backup-preview" class="muted" role="status" aria-live="polite"></div><button type="button" id="apply-backup" onclick="applyBackup()" hidden>Restore Selected Sections</button></details></section><section data-page="setup" hidden><div class="page-heading"><div><h2>Setup guide</h2><p class="muted">Configure at your own pace. Saving settings happens only on their existing configuration pages.</p></div></div><div class="dashboard-tile" id="setup-intro"><h3>Welcome to Universal LED Scoreboard</h3><p id="setup-intro-text" class="muted">Loading setup progress…</p><button type="button" id="setup-start" onclick="setupAction('start')" disabled>Start setup</button></div><div id="setup-current" class="dashboard-tile" hidden><label for="setup-progress" id="setup-step-number">Step 1 of 6</label><progress id="setup-progress" max="6" value="1" style="width:100%;margin:5px 0 18px"></progress><h3 id="setup-step-title"></h3><p id="setup-step-detail"></p><button type="button" id="setup-open" onclick="openOnboardingStep()">Open settings</button><p class="muted">Review and save any changes on that page, then use Return to setup guide. Continue without changing a setting if it is already correct.</p><div class="dashboard-actions"><button type="button" id="setup-back" onclick="setupAction('back')">Back</button><button type="button" id="setup-next" onclick="setupAction('continue')">Continue</button><button type="button" id="setup-later" onclick="setupAction('defer')">Finish later</button></div></div><p id="setup-status" role="status" aria-live="polite"></p></section>
@@ -121,7 +133,7 @@ section h2{font-size:clamp(21px,1.6vw,26px);line-height:1.25;margin:0 0 18px}
 <div class="dashboard-grid">
 <div class="dashboard-tile"><h3>Installed plugins</h3><p class="muted">Manage active plugins. Disable a plugin before uninstalling it.</p><div id="plugin-inventory" role="status" aria-live="polite">Loading installed plugins…</div></div>
 <div class="dashboard-tile"><h3>Install from GitHub</h3><p class="muted">For custom plugins not listed below. Review never installs or runs code.</p><label for="plugin-github-url">GitHub plugin URL</label><input id="plugin-github-url" type="url" placeholder="https://github.com/owner/repo"><button type="button" onclick="reviewGithubPlugin()">Review plugin</button><pre id="plugin-github-review" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><button id="plugin-github-install" type="button" onclick="installReviewedGithubPlugin()" hidden>Install reviewed plugin (disabled)</button><button id="plugin-github-update" type="button" onclick="updateReviewedGithubPlugin()" hidden>Update reviewed plugin</button></div>
-<div class="dashboard-tile"><h3>Available plugins</h3><p class="muted">Official ULS plugins, maintained separately from Core. Review a source before installation.</p><button type="button" onclick="loadPluginInventory(true)">Refresh catalog</button><p id="plugin-catalog-status" class="muted" role="status"></p><div id="plugin-available" role="status" aria-live="polite">Loading available plugins…</div></div>
+<div class="dashboard-tile plugin-catalog-tile"><h3>Available plugins</h3><p class="muted">Browse official plugins. Example frames are offline snapshots with sample data, not live board previews. Review a source before installation.</p><div class="plugin-catalog-filters"><label>Search plugins<input id="plugin-catalog-search" type="search" placeholder="Name, description, category" oninput="renderPluginCatalog()"></label><label>Category<select id="plugin-catalog-category" onchange="renderPluginCatalog()"><option value="">All categories</option></select></label><label>Show<select id="plugin-catalog-filter" onchange="renderPluginCatalog()"><option value="all">All plugins</option><option value="available">Not installed</option><option value="installed">Installed</option><option value="update-listed">Newer versions listed</option></select></label><button type="button" onclick="loadPluginInventory(true)">Refresh catalog</button></div><p id="plugin-catalog-status" class="muted" role="status"></p><p id="plugin-catalog-results" class="muted" role="status" aria-live="polite"></p><div id="plugin-available" class="plugin-catalog-grid">Loading available plugins…</div></div>
 <div class="dashboard-tile"><h3>Bundled examples</h3><p class="muted">Examples included with ULS Core, independent of the official plugin catalog.</p><div id="plugin-bundled"><p>Hello World v0.1.0 · 64×32 reference screen</p><p id="plugin-bundled-state" class="muted">Checking installation…</p><button id="plugin-bundled-install" type="button" onclick="installBundledHelloWorld()" hidden>Install Hello World</button><p id="plugin-bundled-install-status" role="status"></p></div><button type="button" onclick="previewHelloWorld()">Preview Hello World</button><canvas id="plugin-hello-preview" width="64" height="32" style="width:256px;max-width:100%;aspect-ratio:2/1;image-rendering:pixelated;background:#000" aria-label="Hello World 64 by 32 plugin preview" hidden></canvas><p id="plugin-hello-status" role="status"></p></div>
 </div></section><section data-page="system" hidden><h2>System</h2><fieldset class="favorite-fieldset"><legend>Optional installation reporting</legend><p class="muted">Help count participating ULS installations. This is off by default. If enabled, the board sends a randomly generated installation ID, ULS version and reporting schema over HTTPS about every six hours. No hostname, IP address in the payload, location, Wi-Fi details, team selections or configuration are sent. Network intermediaries may process connection IP addresses; only aggregate counts are public. <a href="https://uls.dadstoolbx.com/#privacy" target="_blank" rel="noopener noreferrer">Official receiver privacy notice</a>.</p><p id="reporting-recipient" class="muted">Checking reporting endpoint…</p><label><input type="checkbox" id="reporting-enabled" disabled> Participate in installation reporting</label> <button type="button" id="reporting-save" onclick="saveInstallReporting()" disabled>Save reporting preference</button><p id="reporting-state" class="muted" role="status" aria-live="polite"></p><p class="muted">Opting out stops new reports and removes this board's local reporting ID. Previously received reports age out of the active counts. This preference and ID are not included in portable backups.</p></fieldset><h3>Software Updates</h3><p id="update-status" class="muted" role="status">Update status not checked.</p><label for="update-branch">Update branch</label> <select id="update-branch" onchange="updateBranchChanged()"><option value="">Check for branches…</option></select><label><input type="checkbox" id="update-show-all" onchange="renderUpdateBranches()"> Show all branches (advanced)</label> <p id="update-branch-help" class="muted">Use main for stable releases. Development branches are for testing; older or divergent branches cannot be installed as downgrades.</p> <button type="button" onclick="checkSoftwareUpdate()">Check for Updates</button> <button type="button" id="install-update" onclick="installSoftwareUpdate()" disabled>Install Update</button><button type="button" id="copy-update-log" onclick="copyUpdateLog()">Copy Log</button><pre id="update-log" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto"></pre><p id="system-info">Checking server information…</p><div id="pi-info" class="grid"><p class="muted">Loading Raspberry Pi diagnostics…</p></div><p class="muted">Service status is read-only. Hardware output and remote service controls are not enabled.</p></section><div data-page="colors" hidden><section><h2>64 × 32 Live Preview</h2><canvas id="matrix" width="64" height="32"></canvas>
 <p class="muted">Changes preview immediately. Saving is optional.</p><label for="preview-team">Preview favorite team: </label><select id="preview-team"></select><span id="dirty" role="status">All changes saved</span></section>
@@ -166,7 +178,9 @@ async function previewHelloWorld(){
 }
 let reviewedGithubPlugin=null;
 let reviewedGithubUpdate=null;
+let githubReviewRequest=0;
 async function reviewInstalledPlugin(plugin){
+ const request=++githubReviewRequest;
  const target=document.getElementById('plugin-github-review');
  reviewedGithubUpdate=null;reviewedGithubPlugin=null;
  document.getElementById('plugin-github-install').hidden=true;
@@ -175,6 +189,7 @@ async function reviewInstalledPlugin(plugin){
  try{
   const response=await fetch('/api/plugins/github/review',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Configurator-Token':token},body:JSON.stringify({source:plugin.source})});
   const result=await response.json();
+  if(request!==githubReviewRequest)return;
   if(!response.ok)throw new Error(result.error||'HTTP '+response.status);
   if(result.id!==plugin.id||result.source!==plugin.source)throw new Error('Plugin identity or reviewed source changed');
   if(result.commit.toLowerCase()===plugin.commit.toLowerCase()){
@@ -182,10 +197,10 @@ async function reviewInstalledPlugin(plugin){
    return;
   }
   reviewedGithubUpdate={...result,previousSource:plugin.installedSource||plugin.source};
-  target.textContent=['Update available: '+plugin.name,'Installed version: '+plugin.version,'Reviewed version: '+result.version,'Installed commit: '+plugin.commit,'Proposed commit: '+result.commit,'Current source: '+(plugin.installedSource||plugin.source),'Reviewed source: '+result.source,(plugin.installedSource&&plugin.installedSource!==result.source?'Official source migration will be performed.':'Source unchanged.'),'Enabled state and saved settings will be preserved.'].join('\\n');
+  target.textContent=['Update available: '+plugin.name,'Installed version: '+plugin.version,'Reviewed version: '+result.version,'Plugin API: v'+result.api_version,'Installed commit: '+plugin.commit,'Proposed commit: '+result.commit,'Current source: '+(plugin.installedSource||plugin.source),'Reviewed source: '+result.source,(plugin.installedSource&&plugin.installedSource!==result.source?'Official source migration will be performed.':'Source unchanged.'),'Enabled state and saved settings will be preserved.'].join('\\n');
   document.getElementById('plugin-github-update').hidden=false;
   target.scrollIntoView({block:'nearest'});
- }catch(error){target.textContent='Update review failed for '+plugin.source+': '+error.message}
+ }catch(error){if(request===githubReviewRequest)target.textContent='Update review failed for '+plugin.source+': '+error.message}
 }
 async function updateReviewedGithubPlugin(){
  const reviewed=reviewedGithubUpdate;
@@ -229,7 +244,8 @@ async function installBundledHelloWorld(){
   await loadPluginInventory();
  }catch(error){target.textContent='Installation failed: '+error.message}
 }
-async function reviewGithubPlugin(){
+async function reviewGithubPlugin(expectedId=null){
+ const request=++githubReviewRequest;
  const target=document.getElementById('plugin-github-review');
  const source=document.getElementById('plugin-github-url').value.trim();
  reviewedGithubPlugin=null;reviewedGithubUpdate=null;
@@ -239,24 +255,27 @@ async function reviewGithubPlugin(){
  try{
   const response=await fetch('/api/plugins/github/review',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Configurator-Token':token},body:JSON.stringify({source})});
   const result=await response.json();
+  if(request!==githubReviewRequest)return;
   if(!response.ok)throw new Error(result.error||'HTTP '+response.status);
+  if(expectedId&&result.id!==expectedId)throw new Error('Catalog plugin identity differs from reviewed manifest');
   const inventoryResponse=await fetch('/api/plugins/inventory',{credentials:'same-origin',cache:'no-store'});
   if(!inventoryResponse.ok)throw new Error('Unable to verify installed plugins');
   const inventory=await inventoryResponse.json();
+  if(request!==githubReviewRequest)return;
   const installed=(inventory.plugins||[]).find(plugin=>plugin.id===result.id);
   if(installed){
    if(installed.commit.toLowerCase()===result.commit.toLowerCase()){
     target.textContent=installed.name+' is already at the reviewed commit.';return;
    }
    reviewedGithubUpdate={...result,previousSource:installed.source};
-   target.textContent=['Update available: '+result.name,'Installed version: '+installed.version,'Reviewed version: '+result.version,'Installed commit: '+installed.commit,'Proposed commit: '+result.commit,'Current source: '+installed.source,'Reviewed source: '+result.source,'Enabled state and saved settings will be preserved.'].join('\\n');
+   target.textContent=['Update available: '+result.name,'Installed version: '+installed.version,'Reviewed version: '+result.version,'Plugin API: v'+result.api_version,'Installed commit: '+installed.commit,'Proposed commit: '+result.commit,'Current source: '+installed.source,'Reviewed source: '+result.source,'Enabled state and saved settings will be preserved.'].join('\\n');
    document.getElementById('plugin-github-update').hidden=false;
    return;
   }
   reviewedGithubPlugin=result;
   document.getElementById('plugin-github-install').hidden=false;
-  target.textContent=[result.name+' v'+result.version,result.description||'', 'ID: '+result.id,'Capabilities: '+result.capabilities.join(', '),'Source: '+result.source,'Pinned commit: '+result.commit,'Not installed. Review only.'].join('\\n');
- }catch(error){target.textContent='Review failed: '+error.message}
+  target.textContent=[result.name+' v'+result.version,result.description||'', 'ID: '+result.id,'Plugin API: v'+result.api_version,'Capabilities: '+result.capabilities.join(', '),'Source: '+result.source,'Pinned commit: '+result.commit,'Not installed. Review only.'].join('\\n');
+ }catch(error){if(request===githubReviewRequest)target.textContent='Review failed: '+error.message}
 }
 async function removePlugin(id){
  const target=document.getElementById('plugin-inventory');
@@ -439,18 +458,83 @@ async function editPluginSettings(pluginId){
   target.appendChild(form);
  }catch(error){if(request===pluginSettingsRequest)target.textContent='Plugin settings unavailable: '+error.message}
 }
+let pluginCatalogEntries=null,pluginInventoryRequest=0;
+function filterPluginCatalog(entries,query,category,filter){
+ const terms=query.toLowerCase().trim().split(new RegExp('[ ]+')).filter(Boolean);
+ return entries.filter(plugin=>{
+  const text=[plugin.name,plugin.id,plugin.description,plugin.category].join(' ').toLowerCase();
+  return terms.every(term=>text.includes(term))&&(!category||plugin.category===category)&&
+   (filter==='all'||(filter==='available'&&!plugin.installed)||(filter==='installed'&&plugin.installed)||plugin.catalog_state===filter);
+ }).sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
+}
+function catalogStateLabel(plugin){
+ const installed='Installed v'+plugin.installed_version;
+ switch(plugin.catalog_state){
+  case 'available':return 'Not installed';
+  case 'update-listed':return installed+' · Newer catalog version listed';
+  case 'different-source':return installed+' · Different source; review separately';
+  case 'installed-error':return installed+' · Package needs attention';
+  default:return installed+' · Review commit to check updates';
+ }
+}
+function renderPluginCatalog(){
+ if(pluginCatalogEntries===null)return;
+ const catalog=pluginCatalogEntries,available=document.getElementById('plugin-available');
+ const categories=document.getElementById('plugin-catalog-category'),prior=categories.value;
+ const categoryNames=[...new Set(catalog.map(plugin=>plugin.category||'Other'))].sort();
+ categories.replaceChildren();
+ for(const category of ['',...categoryNames]){const option=document.createElement('option');option.value=category;option.textContent=category||'All categories';categories.appendChild(option)}
+ categories.value=categoryNames.includes(prior)?prior:'';
+ const filter=document.getElementById('plugin-catalog-filter').value;
+ const matches=filterPluginCatalog(catalog,document.getElementById('plugin-catalog-search').value,categories.value,filter);
+ document.getElementById('plugin-catalog-results').textContent=matches.length+' of '+catalog.length+' plugins · '+catalog.filter(p=>p.catalog_state==='update-listed').length+' newer versions listed';
+ available.replaceChildren();
+ if(!matches.length){available.textContent=catalog.length?'No plugins match these filters.':'No official plugins listed.';return}
+ for(const plugin of matches){
+  const item=document.createElement('article');item.className='plugin-catalog-card';
+  const title=document.createElement('h4');title.textContent=plugin.name;item.appendChild(title);
+  const category=document.createElement('p');category.className='plugin-catalog-label';category.textContent=(plugin.category||'Other')+' · Catalog v'+plugin.version;item.appendChild(category);
+  if(plugin.preview){
+   const figure=document.createElement('figure'),photo=document.createElement('img'),caption=document.createElement('figcaption');
+   photo.width=64;photo.height=32;photo.loading='lazy';photo.alt=plugin.preview.label+' for '+plugin.name+' (not live)';
+   // Only local, bounded 64×32 PNG bytes are sent by Core.
+   photo.src='data:image/png;base64,'+plugin.preview.png;
+   caption.className='plugin-catalog-label';caption.textContent=plugin.preview.label+' · v'+plugin.preview.version;
+   figure.append(photo,caption);item.appendChild(figure);
+  }
+  const description=document.createElement('p');description.textContent=plugin.description;item.appendChild(description);
+  const state=document.createElement('p');state.className='muted';state.textContent=catalogStateLabel(plugin);item.appendChild(state);
+  const compatibility=document.createElement('p');compatibility.className='plugin-catalog-label';
+  compatibility.textContent=plugin.catalog_api_version===null||plugin.catalog_api_version===undefined?'Plugin API checked at review':plugin.catalog_api_version===plugin.core_plugin_api_version?'Snapshot: API v'+plugin.catalog_api_version+' · Verify at review':'Snapshot requires API v'+plugin.catalog_api_version+' · Review compatibility';
+  item.appendChild(compatibility);
+  if(!plugin.installed||plugin.catalog_state==='update-listed'){
+   const button=document.createElement('button');button.type='button';button.className='catalog-actions';button.textContent=plugin.installed?'Review update':'Review & install';
+   button.addEventListener('click',async()=>{
+    document.getElementById('plugin-github-url').value=plugin.source;
+    document.getElementById('plugin-github-review')?.scrollIntoView({block:'nearest'});
+    await reviewGithubPlugin(plugin.id);
+   });
+   item.appendChild(button);
+  }
+  available.appendChild(item);
+ }
+}
 async function loadPluginInventory(refreshCatalog=false){
  const installed=document.getElementById('plugin-inventory');
  const available=document.getElementById('plugin-available');
  const bundledState=document.getElementById('plugin-bundled-state');
  const bundledInstall=document.getElementById('plugin-bundled-install');
  if(!installed||!available)return;
+ const request=++pluginInventoryRequest;pluginCatalogEntries=null;
+ document.getElementById('plugin-catalog-results').textContent='';
+ document.getElementById('plugin-catalog-status').textContent='';
  installed.textContent='Loading installed plugins…';
  available.textContent='Loading official catalog…';
  try{
   const response=await fetch('/api/plugins/inventory'+(refreshCatalog?'?refresh=1':''),{credentials:'same-origin',cache:'no-store'});
   if(!response.ok)throw new Error('Inventory request failed (HTTP '+response.status+')');
   const data=await response.json();
+  if(request!==pluginInventoryRequest)return;
   const catalogStatus=document.getElementById('plugin-catalog-status');
   if(catalogStatus)catalogStatus.textContent='Catalog source: '+(data.catalog_source||'bundled')+(data.catalog_source==='stale-cache'||data.catalog_source==='bundled-fallback'?' (offline fallback)':'');
   installed.replaceChildren();
@@ -517,23 +601,11 @@ async function loadPluginInventory(refreshCatalog=false){
   if((data.unregistered||[]).length){
    const note=document.createElement('p');note.textContent='Unregistered packages: '+data.unregistered.join(', ');installed.appendChild(note);
   }
-  const catalog=data.official||[];
-  if(!catalog.length)available.textContent='No official plugins listed.';
-  for(const plugin of catalog){
-   const item=document.createElement('div');item.className='plugin-entry';
-   const title=document.createElement('h4');title.textContent=plugin.name+' · v'+plugin.version;item.appendChild(title);
-   const description=document.createElement('p');description.className='muted';
-   description.textContent=plugin.description;item.appendChild(description);
-   const state=document.createElement('p');state.className='muted';
-   state.textContent=plugin.installed?'Installed':'Available to install';item.appendChild(state);
-   if(!plugin.installed)addButton(item,'Review & install',async()=>{
-    document.getElementById('plugin-github-url').value=plugin.source;
-    await reviewGithubPlugin();
-    document.getElementById('plugin-github-review')?.scrollIntoView({block:'nearest'});
-   });
-   available.appendChild(item);
-  }
+  pluginCatalogEntries=data.official||[];
+  renderPluginCatalog();
  }catch(error){
+  if(request!==pluginInventoryRequest)return;
+  pluginCatalogEntries=null;
   installed.textContent='Plugin inventory unavailable: '+error.message;
   available.textContent='Catalog unavailable.';
   bundledState.textContent='Installation state unavailable.';
@@ -2303,9 +2375,8 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
                     from .official_plugin_catalog import dynamic_official_catalog
                     official, catalog_source = dynamic_official_catalog(refresh='refresh=1' in self.path)
                     inventory['catalog_source'] = catalog_source
-                    installed_ids = {item['id'] for item in inventory['plugins']}
-                    inventory['official'] = [dict(item, installed=item['id'] in installed_ids)
-                                             for item in official]
+                    from .plugin_catalog_details import describe_catalog
+                    inventory['official'] = describe_catalog(official, inventory['plugins'])
                     self.send_json(200, inventory)
                 except (OSError, ValueError) as exc:
                     self.send_json(500, {'error': str(exc)})

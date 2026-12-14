@@ -22,7 +22,7 @@ class PluginManagerLayoutTests(unittest.TestCase):
         self.assertNotIn('Enabling does not yet add a plugin to live rotation.', HTML)
 
     def test_custom_review_offers_update_for_installed_identity(self):
-        review = HTML.split('async function reviewGithubPlugin(){', 1)[1].split('async function removePlugin', 1)[0]
+        review = HTML.split('async function reviewGithubPlugin(expectedId=null){', 1)[1].split('async function removePlugin', 1)[0]
         self.assertIn('find(plugin=>plugin.id===result.id)', review)
         self.assertIn('previousSource:installed.source', review)
         self.assertLess(review.index("plugin-github-update').hidden=false"),
@@ -71,8 +71,8 @@ class PluginManagerLayoutTests(unittest.TestCase):
     def test_official_catalog_includes_toml_plugins(self):
         catalog = {item['id']:item for item in read_official_catalog()}
         self.assertEqual(catalog['swimming-fish']['version'], '0.2.0')
-        self.assertEqual(catalog['disney-wait-times']['version'], '0.2.0')
-        self.assertEqual(catalog['daily-calendar']['version'], '0.1.0')
+        self.assertEqual(catalog['disney-wait-times']['version'], '0.3.1')
+        self.assertEqual(catalog['daily-calendar']['version'], '0.2.2')
         self.assertNotIn('hello-world', catalog)
 
 

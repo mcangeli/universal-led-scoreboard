@@ -44,6 +44,7 @@ class PluginReviewTests(unittest.TestCase):
             result = inspect_github_plugin("https://github.com/owner/repo")
         self.assertEqual(result["commit"], commit)
         self.assertEqual(result["id"], "sample")
+        self.assertEqual(result["api_version"], 1)
         self.assertFalse(result["enabled"])
 
     def test_rejects_invalid_manifest(self):

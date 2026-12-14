@@ -41,6 +41,7 @@ def inspect_github_plugin(source_url: str) -> dict:
         return {
             "id": manifest.plugin_id, "name": manifest.name,
             "version": manifest.version, "description": manifest.description,
+            "api_version": manifest.api_version,
             "capabilities": list(manifest.capabilities),
             "source": source_url if subpath else canonical,
             "commit": commit,

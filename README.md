@@ -25,6 +25,8 @@ Opting out stops future requests and removes the local reporting ID; a request a
 
 ULS includes a bundled **Hello World** reference screen and supports independently maintained native screen plugins through the dashboard Plugin Manager. New plugin authors should start with the [bundled Hello World walkthrough](plugins/hello-world/README.md) and [native plugin developer guide](docs/PLUGIN-DEVELOPMENT.md), which document TOML manifests, settings schemas, Python framebuffer rendering, GitHub publishing, testing and runtime limits. External plugin updates are separate from ULS Core updates. Plugins execute trusted Python code; the subprocess boundary is not a security sandbox.
 
+The official Plugin Manager catalog supports search, categories, installed and newer-listed-version filters, and static 64×32 example frames produced from synthetic data. Catalog metadata is advisory: review the pinned source and manifest before installing or updating. Browsing never executes downloaded plugins. Unknown or custom plugins remain reviewable without a preview. The catalog falls back to its last-good cache or bundled snapshot when offline.
+
 ## Third-party data sources
 
 ULS uses external sports, weather, and news endpoints. **These endpoints can change or stop working without notice**, and their availability does not imply permission for every type of use. Users enable and access third-party services **at their own discretion and responsibility**, subject to each provider's current terms, licensing, attribution, and rate limits. ULS is unofficial and is not endorsed by the leagues or providers.

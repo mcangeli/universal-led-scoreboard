@@ -8,7 +8,9 @@
 
 - Simplify the update branch picker: label stable main, retain the installed branch, expose the newest numerically versioned development line, and keep older branches in an advanced view. Explicit branch choices persist during rechecks; status distinguishes a switch from an update on the installed branch. Existing compatibility and fast-forward guards remain unchanged.
 
-Validation: 2,055 tests run (2,040 passed, 15 expected skips, no failures). New tests cover authenticated routes, setup persistence, no configuration writes, the guide's front-end flow, report redaction, numeric branch ordering, advanced selection and installed-branch status. Physical and fresh-install validation pending.
+- Improve official plugin discovery with a searchable, responsive catalog, categories, installed/newer-listed-version filters and synthetic 64×32 previews rendered from a reviewed plugin snapshot. Update the offline fallback to all six official plugins. Catalog compatibility metadata is advisory; pinned manifest review still precedes installation/update. Unknown and custom plugins remain reviewable, and no downloaded plugin code runs during browsing.
+
+Validation: 2,062 tests run (2,047 passed, 15 expected skips, no failures). New tests cover authenticated routes, setup persistence, no configuration writes, the guide's front-end flow, report redaction, numeric branch ordering, advanced selection, installed-branch status, catalog search, snapshot previews and advisory update/compatibility metadata. Physical and fresh-install validation pending.
 
 ## v0.10.0 (2026-12-14)
 

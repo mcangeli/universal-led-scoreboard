@@ -87,6 +87,13 @@ Subprocess execution is **not a security sandbox**. Only install plugins from so
 
 No Core catalog registration is required. Core updates and external plugin updates are separate operations.
 
+### Official catalog presentation
+
+The remote catalog retains schema v1. Core adds optional local presentation metadata and synthetic preview images without importing plugins during discovery. The maintained snapshot contains categories, the preview source version, and the API version of that reviewed source. A newer catalog version can be listed without a matching preview; an old image always carries its own version. Unrecognized plugins appear under Other and can still be reviewed.
+
+For maintainers only: `python3 scripts/generate-plugin-catalog-previews.py /path/to/reviewed/uls-plugins` regenerates the bundled catalog and example frames from a clean, trusted official plugin checkout using synthetic fixtures. Do not execute it on arbitrary or unreviewed repositories. No live user data is used. Catalog version comparisons are advisory for plain numeric versions; the pinned-commit review validates the actual manifest before explicit installation/update. Same-version commits can still be updated through Check for update.
+
+
 ## Validate before publishing
 
 From a ULS checkout:
