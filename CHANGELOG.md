@@ -20,6 +20,10 @@
 
 - Fix saving installation reporting consent on system installations: use a private ULS-service-owned directory separate from root-only Wi-Fi recovery secrets. Previously saved development-candidate consent is not imported; fresh opt-in is required.
 
+- Fix dashboard OpenF1 account storage on system installations: keep the owner-only credential file outside the root-only Wi-Fi recovery secrets directory. Environment accounts and credential removal remain supported; older candidate dashboard accounts require one-time re-entry.
+
+- Operator verified the complete opt-in reporting path from the development Pi to the public aggregate website counters (2026-12-14).
+
 Validation: the operator confirmed the first candidate's synthetic race simulation worked. Automated validation: 2,034 tests run (2,019 passed, 15 expected skips, no failures); all 90 public demo frames rendered. The operator confirmed the synthetic animated map now displays; actual OpenF1 and ESPN live-session validation is pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md) and [NASCAR Cup setup and validation](docs/NASCAR-MOTORSPORT.md).
 
 ## v0.9.10 (unreleased)

@@ -33,13 +33,14 @@ class CredentialsTests(TestCase):
             save_settings(root,DEFAULT_SETTINGS)
             status=save_openf1_credentials(root,USERNAME,PASSWORD)
             self.assertEqual(status,{'source':'dashboard','configured':True,'has_saved':True})
-            secret=Path(root)/'secrets/openf1.json'
+            secret=Path(root)/'account-private/openf1.json'
+            self.assertEqual(secret.parent.stat().st_mode & 0o777,0o700)
             self.assertEqual(secret.stat().st_mode & 0o777,0o600)
             self.assertEqual(load_openf1_credentials(root),(USERNAME,PASSWORD))
             self.assertNotIn(USERNAME,json.dumps(status))
             self.assertNotIn(PASSWORD,json.dumps(status))
             with ZipFile(io.BytesIO(export_portable(root))) as archive:
-                self.assertNotIn('secrets/openf1.json',archive.namelist())
+                self.assertNotIn('account-private/openf1.json',archive.namelist())
                 self.assertNotIn(USERNAME,archive.read('settings.json').decode())
                 self.assertNotIn(PASSWORD,archive.read('settings.json').decode())
             before=secret.read_bytes()
@@ -48,6 +49,52 @@ class CredentialsTests(TestCase):
             self.assertEqual(secret.read_bytes(),before)
             self.assertEqual(clear_openf1_credentials(root)['source'],'none')
             self.assertFalse(secret.exists())
+
+    def test_hotspot_secrets_are_not_needed_for_dashboard_accounts(self):
+        with TemporaryDirectory() as root, patch.dict(os.environ,ENV):
+            hotspot = Path(root) / 'secrets'
+            hotspot.mkdir(mode=0o700)
+            secret = hotspot / 'hotspot-password'
+            secret.write_text('test-only-password')
+            hotspot.chmod(0)
+            try:
+                self.assertEqual(account_status(root)['source'],'none')
+                self.assertTrue(save_openf1_credentials(root,USERNAME,PASSWORD)['configured'])
+                self.assertEqual(load_openf1_credentials(root),(USERNAME,PASSWORD))
+                self.assertEqual(clear_openf1_credentials(root)['source'],'none')
+                self.assertEqual(hotspot.stat().st_mode & 0o777,0)
+            finally:
+                hotspot.chmod(0o700)
+            self.assertEqual(secret.read_text(),'test-only-password')
+
+    def test_legacy_account_is_not_implicitly_reactivated(self):
+        with TemporaryDirectory() as root, patch.dict(os.environ,ENV):
+            old = Path(root) / 'secrets' / 'openf1.json'
+            old.parent.mkdir(mode=0o700)
+            old.write_text(json.dumps({'username':USERNAME,'password':PASSWORD}))
+            old.chmod(0o600)
+            self.assertEqual(account_status(root)['source'],'none')
+            save_openf1_credentials(root,'replacement','new-password')
+            self.assertEqual(load_openf1_credentials(root),('replacement','new-password'))
+            self.assertEqual(clear_openf1_credentials(root)['source'],'none')
+            self.assertEqual(load_openf1_credentials(root),('',''))
+
+    def test_symlinked_account_directory_rejects_save_read_and_remove(self):
+        with TemporaryDirectory() as root, patch.dict(os.environ,ENV):
+            target = Path(root) / 'elsewhere'
+            target.mkdir(mode=0o700)
+            existing = target / 'openf1.json'
+            original = json.dumps({'username':USERNAME,'password':PASSWORD})
+            existing.write_text(original)
+            existing.chmod(0o600)
+            (Path(root) / 'account-private').symlink_to(target, target_is_directory=True)
+            self.assertEqual(account_status(root)['source'],'unreadable')
+            self.assertEqual(load_openf1_credentials(root),('',''))
+            with self.assertRaises(OSError):
+                save_openf1_credentials(root,'replacement','new-password')
+            with self.assertRaises(OSError):
+                clear_openf1_credentials(root)
+            self.assertEqual(existing.read_text(),original)
 
     def test_environment_fallback_and_override(self):
         with TemporaryDirectory() as root, patch.dict(os.environ,{
@@ -61,7 +108,7 @@ class CredentialsTests(TestCase):
     def test_unsafe_or_corrupt_file_is_not_read(self):
         with TemporaryDirectory() as root, patch.dict(os.environ,ENV):
             save_openf1_credentials(root,USERNAME,PASSWORD)
-            path=Path(root)/'secrets/openf1.json'
+            path=Path(root)/'account-private/openf1.json'
             path.chmod(0o644)
             self.assertEqual(account_status(root)['source'],'unreadable')
             self.assertEqual(load_openf1_credentials(root),('',''))

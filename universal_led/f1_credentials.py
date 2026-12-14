@@ -9,7 +9,10 @@ MAX_CREDENTIAL_BYTES = 8192
 
 
 def _path(directory):
-    return Path(directory) / 'secrets' / 'openf1.json'
+    # The installer reserves secrets/ for the root-only recovery hotspot.
+    # Dashboard account data belongs to the unprivileged web service instead.
+    # Do not fall back to the old candidate's file after an account is removed.
+    return Path(directory) / 'account-private' / 'openf1.json'
 
 
 def _validate(username, password):
@@ -23,8 +26,11 @@ def _validate(username, password):
 
 def _account(directory):
     """Return source and pair internally; unsafe files never supply credentials."""
+    path = _path(directory)
     try:
-        fd = os.open(_path(directory), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        if path.parent.is_symlink():
+            raise OSError('Unsafe account directory')
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except FileNotFoundError:
         pair = (os.getenv('ULS_OPENF1_USERNAME', ''), os.getenv('ULS_OPENF1_PASSWORD', ''))
         return ('environment', pair) if all(pair) else ('none', ('', ''))
@@ -61,6 +67,8 @@ def save_openf1_credentials(directory, username, password):
     username, password = _validate(username, password)
     path = _path(directory)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if path.parent.is_symlink():
+        raise OSError('Unsafe account directory')
     fd, name = tempfile.mkstemp(prefix='.openf1-', dir=path.parent)
     try:
         with os.fdopen(fd, 'w', encoding='utf-8') as stream:
@@ -75,6 +83,9 @@ def save_openf1_credentials(directory, username, password):
 
 
 def clear_openf1_credentials(directory):
-    _path(directory).unlink(missing_ok=True)
+    path = _path(directory)
+    if path.parent.is_symlink():
+        raise OSError('Unsafe account directory')
+    path.unlink(missing_ok=True)
     # A pre-existing service environment account remains a valid fallback.
     return account_status(directory)
