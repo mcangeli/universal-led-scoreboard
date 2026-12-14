@@ -11,7 +11,13 @@ Universal LED Scoreboard is a Raspberry Pi application for a **64×32 RGB LED ma
 - **Standings and alerts:** Configurable standings for MLB, NHL, NBA, WNBA, NFL, MLS, NWSL and English football, plus optional scoring notifications. Availability and detail depend on the upstream providers.
 - **Extras:** Configurable news sources, time and weather, team colors, brightness and matrix settings.
 - **Administration:** Browser dashboard, board preview, Wi-Fi management, service controls and preflight-tested software updates.
-- **Website companion (v0.10.0 candidate):** [Optional installation reporting and public demo](docs/INSTALL-REPORTING.md), disabled by default with aggregate activity counts and an isolated simulated 64×32 preview.
+- **Optional installation reporting (v0.10.0 candidate):** Off by default; administrators may choose to contribute to aggregate active-installation counts.
+
+### Installation reporting and privacy
+
+Reporting is disabled by default. No report is sent unless an administrator explicitly opts in to a configured HTTPS receiver under **System → Optional installation reporting**. The board sends only a random installation ID, ULS package version and schema version approximately every six hours. It does not send board settings, Wi-Fi credentials, location, hostname or display contents. As with any web request, the receiver sees the connection's IP address; check the receiver's privacy policy.
+
+Opting out stops future requests and removes the local reporting ID; a request already in progress may finish. Changing the recipient requires fresh consent. A participating installation is counted only within the relevant activity window, not as a verified physical board or a permanent registry.
 
 ## Native plugins
 

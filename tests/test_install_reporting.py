@@ -21,7 +21,7 @@ from universal_led.install_reporting import InstallReporter, INTERVAL, RETRY, se
 from universal_led.reporting_server import create_app, ReportingStore, RETENTION, DAY, HEARTBEAT_PATH, STATS_PATH
 from universal_led.public_demo import demo_payload
 
-ENDPOINT='https://uls.dadstoolbx.com/api/v1/installations/heartbeat'
+ENDPOINT='https://uls.example.test/api/v1/installations/heartbeat'
 
 
 class ReportingClientTests(TestCase):

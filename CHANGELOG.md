@@ -16,7 +16,7 @@
 
 - Native NASCAR Cup Series: independently configurable countdown, championship points, results, NASCAR Cup RSS, keyless experimental ESPN classifications, broadcast delay, fair live/idle rotation and a locally simulated race with flag alerts and animated oval. Verified historical 2026 ESPN race/points responses; actual live timing and car positions remain unverified/unavailable respectively. Added a bounded 2027 Daytona opening-race countdown seed while ESPN has no upcoming season events.
 
-- Optional consent-bound installation heartbeat with a standalone aggregate 24-hour/7-day stats API, eight-day retention, and an isolated read-only simulated public demo. No reporting recipient configured by default; see [website deployment and privacy](docs/INSTALL-REPORTING.md).
+- Optional consent-bound installation heartbeat with a standalone aggregate 24-hour/7-day stats API, eight-day retention, and an isolated read-only simulated public demo. No reporting recipient configured by default; see [installation reporting and privacy](README.md#installation-reporting-and-privacy).
 
 Validation: the operator confirmed the first candidate's synthetic race simulation worked. Automated validation: 2,034 tests run (2,019 passed, 15 expected skips, no failures); all 90 public demo frames rendered. The operator confirmed the synthetic animated map now displays; actual OpenF1 and ESPN live-session validation is pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md) and [NASCAR Cup setup and validation](docs/NASCAR-MOTORSPORT.md).
 
