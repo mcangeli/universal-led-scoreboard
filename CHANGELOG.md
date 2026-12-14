@@ -6,7 +6,9 @@
 - Add an authenticated six-step guided setup. Fresh system installations open it automatically; existing installations can start it voluntarily. Save, defer and resume guide progress without resetting settings, changing Wi-Fi or enabling reporting.
 - Add a read-only health page covering services, frame freshness, local resources, network links, cached sports and news worker status, scheduler capacity, and plugin failure summaries. A local, allowlisted JSON report excludes credentials, identifiers, raw logs and private provider details.
 
-Validation: 2,051 tests run (2,036 passed, 15 expected skips, no failures). New tests cover authenticated routes, setup persistence, no configuration writes, the guide's front-end flow and report redaction. Physical and fresh-install validation pending.
+- Simplify the update branch picker: label stable main, retain the installed branch, expose the newest numerically versioned development line, and keep older branches in an advanced view. Explicit branch choices persist during rechecks; status distinguishes a switch from an update on the installed branch. Existing compatibility and fast-forward guards remain unchanged.
+
+Validation: 2,055 tests run (2,040 passed, 15 expected skips, no failures). New tests cover authenticated routes, setup persistence, no configuration writes, the guide's front-end flow, report redaction, numeric branch ordering, advanced selection and installed-branch status. Physical and fresh-install validation pending.
 
 ## v0.10.0 (2026-12-14)
 

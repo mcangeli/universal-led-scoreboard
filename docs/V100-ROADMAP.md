@@ -6,6 +6,7 @@ Status: v0.10.0 released on 2026-12-14; v0.11.0 in development. The goal is a de
 - Guided first-run setup: authenticated, resumable, skippable, and available voluntarily to existing boards. Use the existing Wi-Fi, time/weather, sport/favorites, matrix and reporting controls and their validation. Never change credentials, network settings, enable reporting or apply hardware changes simply by advancing the guide.
 - Read-only system health view: local service state, matrix intent vs service state, published frame age, temperature, memory, storage, network link, cached provider status and rotation capacity. Download a strictly allowlisted diagnostic report without secrets, addresses, raw errors, logs, favorites, provider URLs or display contents.
 - Improve catalog search, categories, previews and compatibility/update information. Preserve the existing plugin API v1 and settings across updates.
+- Simplify the software update branch picker: stable main, installed branch, newest numerically versioned development branches, and an explicit advanced view of historical branches. Keep Git history and the existing fast-forward safety checks.
 - Consider display presets and temporary display override. Treat them as optional if they delay stability.
 
 ## v0.12.0 — Reliability and compatibility
@@ -31,6 +32,7 @@ Status: v0.10.0 released on 2026-12-14; v0.11.0 in development. The goal is a de
 - [x] Public project website and isolated virtual demo.
 - [x] Optional installation reporting and v0.10.0 release.
 - [ ] v0.11.0 guided setup and health dashboard — initial implementation and automated validation complete; Pi and fresh-install checks pending.
+- [ ] Cleaner branch picker — development implementation; Pi validation pending.
 - [ ] Catalog and display UX refinements.
 - [ ] v0.12.0 audit, failure testing, clean-install certification.
 - [ ] v1.0 RC soak, physical validation and documentation.

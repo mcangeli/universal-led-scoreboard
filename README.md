@@ -75,7 +75,7 @@ Open `http://<pi-host>:8080/` on your local network, then sign in with the admin
 2. Under **Display Settings**, adjust colors, matrix settings, time, timezone and weather. OpenWeatherMap requires your own API key; Open-Meteo is also available.
 3. Under **Content & News**, enable individual sports headlines, including separate Premier League and EFL feeds, and add optional RSS/Atom feeds. Enable league-specific standings on the relevant league settings pages; global standings timing is under Content & News.
 4. Use **Open Board View** to inspect the 64×32 display in a browser.
-5. Under **System → Software Updates**, check for updates and install a compatible branch or release. Candidate tests run before deployment; installed settings under `/etc/uls` and state under `/var/lib/uls` are preserved.
+5. Under **System → Software Updates**, check for updates and install a compatible branch or release. Use `main` for stable releases; the branch picker keeps the installed branch and newest numerically versioned development branches visible, with older branches available under **Show all branches (advanced)**. Development branches are for testers, and unsafe downgrades remain blocked. Candidate tests run before deployment; installed settings under `/etc/uls` and state under `/var/lib/uls` are preserved.
 
 Live games take priority over idle content. Scoring alerts can interrupt any screen. During idle time, the board schedules upcoming and final scores, standings, clock, weather, countdown, individual news sources, and eligible plugins using their configured durations. The dashboard reports current selection, overdue sources, and capacity warnings. See the [fair rotation configuration and troubleshooting guide](docs/FAIR-ROTATION.md).
 

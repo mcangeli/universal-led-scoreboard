@@ -10,6 +10,7 @@ import time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+from . import __version__
 from .config_store import read_config,save_config
 from .mlb_classic import BaseballGame
 from .mlb_palette_v11 import MLBPaletteScreen
@@ -122,7 +123,7 @@ section h2{font-size:clamp(21px,1.6vw,26px);line-height:1.25;margin:0 0 18px}
 <div class="dashboard-tile"><h3>Install from GitHub</h3><p class="muted">For custom plugins not listed below. Review never installs or runs code.</p><label for="plugin-github-url">GitHub plugin URL</label><input id="plugin-github-url" type="url" placeholder="https://github.com/owner/repo"><button type="button" onclick="reviewGithubPlugin()">Review plugin</button><pre id="plugin-github-review" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><button id="plugin-github-install" type="button" onclick="installReviewedGithubPlugin()" hidden>Install reviewed plugin (disabled)</button><button id="plugin-github-update" type="button" onclick="updateReviewedGithubPlugin()" hidden>Update reviewed plugin</button></div>
 <div class="dashboard-tile"><h3>Available plugins</h3><p class="muted">Official ULS plugins, maintained separately from Core. Review a source before installation.</p><button type="button" onclick="loadPluginInventory(true)">Refresh catalog</button><p id="plugin-catalog-status" class="muted" role="status"></p><div id="plugin-available" role="status" aria-live="polite">Loading available plugins…</div></div>
 <div class="dashboard-tile"><h3>Bundled examples</h3><p class="muted">Examples included with ULS Core, independent of the official plugin catalog.</p><div id="plugin-bundled"><p>Hello World v0.1.0 · 64×32 reference screen</p><p id="plugin-bundled-state" class="muted">Checking installation…</p><button id="plugin-bundled-install" type="button" onclick="installBundledHelloWorld()" hidden>Install Hello World</button><p id="plugin-bundled-install-status" role="status"></p></div><button type="button" onclick="previewHelloWorld()">Preview Hello World</button><canvas id="plugin-hello-preview" width="64" height="32" style="width:256px;max-width:100%;aspect-ratio:2/1;image-rendering:pixelated;background:#000" aria-label="Hello World 64 by 32 plugin preview" hidden></canvas><p id="plugin-hello-status" role="status"></p></div>
-</div></section><section data-page="system" hidden><h2>System</h2><fieldset class="favorite-fieldset"><legend>Optional installation reporting</legend><p class="muted">Help count participating ULS installations. This is off by default. If enabled, the board sends a randomly generated installation ID, ULS version and reporting schema over HTTPS about every six hours. No hostname, IP address in the payload, location, Wi-Fi details, team selections or configuration are sent. Network intermediaries may process connection IP addresses; only aggregate counts are public. <a href="https://uls.dadstoolbx.com/#privacy" target="_blank" rel="noopener noreferrer">Official receiver privacy notice</a>.</p><p id="reporting-recipient" class="muted">Checking reporting endpoint…</p><label><input type="checkbox" id="reporting-enabled" disabled> Participate in installation reporting</label> <button type="button" id="reporting-save" onclick="saveInstallReporting()" disabled>Save reporting preference</button><p id="reporting-state" class="muted" role="status" aria-live="polite"></p><p class="muted">Opting out stops new reports and removes this board's local reporting ID. Previously received reports age out of the active counts. This preference and ID are not included in portable backups.</p></fieldset><h3>Software Updates</h3><p id="update-status" class="muted" role="status">Update status not checked.</p><label for="update-branch">Release branch</label> <select id="update-branch" onchange="updateBranchChanged()"><option value="">Check for branches…</option></select><label><input type="checkbox" id="update-show-all" onchange="renderUpdateBranches()"> Show all branches (including older releases)</label> <button type="button" onclick="checkSoftwareUpdate()">Check for Updates</button> <button type="button" id="install-update" onclick="installSoftwareUpdate()" disabled>Install Update</button><button type="button" id="copy-update-log" onclick="copyUpdateLog()">Copy Log</button><pre id="update-log" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto"></pre><p id="system-info">Checking server information…</p><div id="pi-info" class="grid"><p class="muted">Loading Raspberry Pi diagnostics…</p></div><p class="muted">Service status is read-only. Hardware output and remote service controls are not enabled.</p></section><div data-page="colors" hidden><section><h2>64 × 32 Live Preview</h2><canvas id="matrix" width="64" height="32"></canvas>
+</div></section><section data-page="system" hidden><h2>System</h2><fieldset class="favorite-fieldset"><legend>Optional installation reporting</legend><p class="muted">Help count participating ULS installations. This is off by default. If enabled, the board sends a randomly generated installation ID, ULS version and reporting schema over HTTPS about every six hours. No hostname, IP address in the payload, location, Wi-Fi details, team selections or configuration are sent. Network intermediaries may process connection IP addresses; only aggregate counts are public. <a href="https://uls.dadstoolbx.com/#privacy" target="_blank" rel="noopener noreferrer">Official receiver privacy notice</a>.</p><p id="reporting-recipient" class="muted">Checking reporting endpoint…</p><label><input type="checkbox" id="reporting-enabled" disabled> Participate in installation reporting</label> <button type="button" id="reporting-save" onclick="saveInstallReporting()" disabled>Save reporting preference</button><p id="reporting-state" class="muted" role="status" aria-live="polite"></p><p class="muted">Opting out stops new reports and removes this board's local reporting ID. Previously received reports age out of the active counts. This preference and ID are not included in portable backups.</p></fieldset><h3>Software Updates</h3><p id="update-status" class="muted" role="status">Update status not checked.</p><label for="update-branch">Update branch</label> <select id="update-branch" onchange="updateBranchChanged()"><option value="">Check for branches…</option></select><label><input type="checkbox" id="update-show-all" onchange="renderUpdateBranches()"> Show all branches (advanced)</label> <p id="update-branch-help" class="muted">Use main for stable releases. Development branches are for testing; older or divergent branches cannot be installed as downgrades.</p> <button type="button" onclick="checkSoftwareUpdate()">Check for Updates</button> <button type="button" id="install-update" onclick="installSoftwareUpdate()" disabled>Install Update</button><button type="button" id="copy-update-log" onclick="copyUpdateLog()">Copy Log</button><pre id="update-log" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto"></pre><p id="system-info">Checking server information…</p><div id="pi-info" class="grid"><p class="muted">Loading Raspberry Pi diagnostics…</p></div><p class="muted">Service status is read-only. Hardware output and remote service controls are not enabled.</p></section><div data-page="colors" hidden><section><h2>64 × 32 Live Preview</h2><canvas id="matrix" width="64" height="32"></canvas>
 <p class="muted">Changes preview immediately. Saving is optional.</p><label for="preview-team">Preview favorite team: </label><select id="preview-team"></select><span id="dirty" role="status">All changes saved</span></section>
 <section><h2>Scoreboard Colors</h2><p class="muted">General display text, accents, separators and status colors.</p><div id="scoreboard" class="grid"></div></section>
 <section><h2>NHL Team Colors</h2><p class="muted">NHL colors are stored separately from MLB. Use the same RGB editor for both sports.</p><label for="nhl-edit-team">NHL team to edit</label> <select id="nhl-edit-team"></select><div id="nhl-color-editor" class="grid"></div><button type="button" id="nhl-save-color">Save NHL Color</button> <button type="button" id="nhl-reset-color">Reset NHL Color</button> <span id="nhl-color-status" role="status"></span></section>
@@ -1628,40 +1629,83 @@ document.getElementById('save-settings').onclick=()=>saveSportSettings('sports')
 let updateAvailable=false;
 let updateBranchData=null;
 let updateBranchUserSelected=false;
+let updateRunning=false;
+let updateChecking=false;
+function versionParts(value){
+ const match=new RegExp('^v?([0-9]+)[.]([0-9]+)[.]([0-9]+)(?:[-+]|$)').exec(value||'');
+ return match?match.slice(1,4).map(Number):null;
+}
+function compareBranchVersions(a,b){
+ for(let i=0;i<3;i++){if(a[i]!==b[i])return a[i]-b[i]}
+ return 0;
+}
+function updateBranchChoices(data,showAll){
+ const branches=[...new Set(data.branches||[data.branch])].sort();
+ const stable=branches.includes('main')?'main':branches.includes('master')?'master':null;
+ const installedVersion=versionParts(data.installed_version);
+ const candidates=[];
+ for(const name of branches){
+  const releaseMatch=new RegExp('^(?:feature|release)/(.+)$').exec(name);
+  const version=releaseMatch&&versionParts(releaseMatch[1]);
+  if(version&&(!installedVersion||compareBranchVersions(version,installedVersion)>0))candidates.push({name,version});
+ }
+ candidates.sort((a,b)=>compareBranchVersions(b.version,a.version)||a.name.localeCompare(b.name));
+ const latest=candidates.length?candidates.filter(item=>compareBranchVersions(item.version,candidates[0].version)===0).map(item=>item.name):[];
+ const relevant=[...new Set([stable,data.branch,...latest].filter(name=>branches.includes(name)))];
+ const visible=showAll?[...relevant,...branches.filter(name=>!relevant.includes(name))]:relevant;
+ return {visible,stable,latest,hidden:branches.length-relevant.length};
+}
+function showUpdateSelection(){
+ if(!updateBranchData)return;
+ const data=updateBranchData,selected=document.getElementById('update-branch').value;
+ const out=document.getElementById('update-status');
+ updateAvailable=!!selected&&(data.branches||[data.branch]).includes(selected)&&(selected!==data.branch||!!data.update_available);
+ document.getElementById('install-update').disabled=!updateAvailable||updateRunning||updateChecking;
+ if(selected!==data.branch){
+  out.textContent='Selected branch: '+selected+' · Installed: '+data.branch+'. Compatibility and fast-forward checks run before installation.';
+ }else{
+  out.textContent='Branch: '+data.branch+' · Installed: '+data.installed.slice(0,8)+' · Remote: '+data.remote.slice(0,8)+(data.update_available?' · Update available':' · Up to date');
+ }
+}
 function renderUpdateBranches(){
  if(!updateBranchData)return;
  const data=updateBranchData,picker=document.getElementById('update-branch');
- // The installed Git branch is authoritative on every page load. Preserve an
- // explicit in-page selection only when the user changes the dropdown.
+ // Use the installed branch on page load. Preserve only an explicit visible selection.
  const selected=updateBranchUserSelected?picker.value:data.branch;
  const showAll=document.getElementById('update-show-all').checked;
- const branches=data.branches||[data.branch];
- const releaseMatch=new RegExp('^(feature|release)/([0-9]+[.][0-9]+)').exec(data.branch);
- const relevant=branches.filter(name=>name===data.branch||name==='main'||name==='master'||(releaseMatch&&name.startsWith(releaseMatch[1]+'/'+releaseMatch[2]+'.')));
- const visible=showAll?branches:relevant;
+ const {visible,stable,latest,hidden}=updateBranchChoices(data,showAll);
  picker.replaceChildren();
- for(const name of visible){const option=document.createElement('option');option.value=name;option.textContent=name;picker.appendChild(option)}
+ for(const name of visible){
+  const option=document.createElement('option');option.value=name;
+  const labels=[];
+  if(name===stable)labels.push('Stable (recommended)');
+  if(name===data.branch)labels.push('Installed');
+  if(name!==stable&&latest.includes(name))labels.push('Development');
+  option.textContent=name+(labels.length?' — '+labels.join(', '):'');picker.appendChild(option);
+ }
  picker.value=visible.includes(selected)?selected:(visible.includes(data.branch)?data.branch:visible[0]||'');
- updateAvailable=!!data.update_available||picker.value!==data.branch;
- document.getElementById('install-update').disabled=!updateAvailable;
+ if(picker.value!==selected)updateBranchUserSelected=false;
+ const help=document.getElementById('update-branch-help');
+ help.textContent='Use '+(stable||'the stable release')+' for routine updates. Development branches are for testing. Older or divergent branches cannot be installed as downgrades.'+(hidden?' '+hidden+' historical or other branches '+(showAll?'shown.':'hidden; use Show all branches to view them.'):'');
+ showUpdateSelection();
 }
 async function checkSoftwareUpdate(){
  const out=document.getElementById('update-status'),button=document.getElementById('install-update');
- out.textContent='Checking Git remote…';button.disabled=true;updateAvailable=false;
+ if(updateChecking)return;
+ updateChecking=true;out.textContent='Checking Git remote…';button.disabled=true;updateAvailable=false;
  try{
   const response=await fetch('/api/update/check',{cache:'no-store'});
   const raw=await response.text();let data;try{data=JSON.parse(raw)}catch(_){throw Error('Update service returned a non-JSON response (HTTP '+response.status+'). Check web service logs.')}if(!response.ok)throw Error(data.error||'Check failed');
-  updateBranchData=data;renderUpdateBranches();
-  out.textContent='Branch: '+data.branch+' · Installed: '+data.installed.slice(0,8)+' · Remote: '+data.remote.slice(0,8)+(updateAvailable?' · Update available':' · Up to date');
-  button.disabled=!updateAvailable;
- }catch(error){out.textContent='Update check failed: '+error.message}
+  updateChecking=false;updateBranchData=data;renderUpdateBranches();
+ }catch(error){
+  updateChecking=false;updateBranchData=null;updateAvailable=false;button.disabled=true;
+  out.textContent='Update check failed: '+error.message;
+ }
  await refreshUpdateProgress();
 }
 function updateBranchChanged(){
  updateBranchUserSelected=true;
- updateAvailable=!!updateBranchData&&(document.getElementById('update-branch').value!==updateBranchData.branch||updateBranchData.update_available);
- document.getElementById('install-update').disabled=!updateAvailable;
- document.getElementById('update-status').textContent='Selected branch: '+document.getElementById('update-branch').value+'. Review before installing.';
+ showUpdateSelection();
 }
 async function copyUpdateLog(){
  const button=document.getElementById('copy-update-log');
@@ -1699,12 +1743,19 @@ async function refreshUpdateProgress(){
    logElement.textContent=nextText;
    logElement.scrollTop=pinned?logElement.scrollHeight:oldScroll;
   }
-  if(data.status==='running')document.getElementById('install-update').disabled=true;
-  if(data.status==='completed'||data.status==='failed')document.getElementById('update-status').textContent='Last update: '+data.status+'. Review log below.';
+  const wasRunning=updateRunning;updateRunning=data.status==='running';
+  if(updateRunning)document.getElementById('install-update').disabled=true;
+  if(wasRunning&&!updateRunning){
+   updateBranchData=null;updateAvailable=false;
+   document.getElementById('install-update').disabled=true;
+   document.getElementById('update-status').textContent='Last update: '+data.status+'. Review log below and check for updates again.';
+  }
  }catch(error){}
 }
 async function installSoftwareUpdate(){
- if(!updateAvailable||!confirm('Install the selected branch/update? Candidate tests will run before services restart.'))return;
+ if(!updateAvailable||updateRunning||updateChecking)return;
+ const selected=document.getElementById('update-branch').value;
+ if(!confirm('Install '+selected+'? '+(selected!=='main'&&selected!=='master'?'This is not the stable release branch. ':'')+'Candidate tests will run before services restart.'))return;
  const out=document.getElementById('update-status');
  document.getElementById('install-update').disabled=true;
  try{
@@ -2331,7 +2382,9 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
             elif path=='/api/update/check':
                 try:
                     result=subprocess.run(['sudo','-n','/usr/local/libexec/uls-update-status'],capture_output=True,text=True,timeout=20,check=True)
-                    self.send_json(200,json.loads(result.stdout))
+                    payload=json.loads(result.stdout)
+                    payload['installed_version']=__version__
+                    self.send_json(200,payload)
                 except (OSError,ValueError,subprocess.CalledProcessError,subprocess.TimeoutExpired):
                     self.send_json(503,{'error':'Update check unavailable; verify the privileged helper'})
             elif path=='/api/update/progress':
