@@ -20,6 +20,7 @@ from . import __version__
 
 SCHEMA = 1
 HEARTBEAT_PATH = '/api/v1/installations/heartbeat'
+DEFAULT_ENDPOINT = 'https://uls.dadstoolbx.com' + HEARTBEAT_PATH
 INTERVAL = 6 * 3600
 RETRY = 3600
 MAX_STATE_BYTES = 4096
@@ -78,8 +79,11 @@ class InstallReporter:
         # rather than relaxing that root-only directory. An older candidate's
         # consent is not imported; administrators must explicitly opt in again.
         self.path = Path(config_dir) / 'reporting-private' / 'install-reporting.json'
-        # No default recipient until a project operator deploys/approves it.
-        self.endpoint = validate_endpoint(os.getenv('ULS_REPORTING_URL', '') if endpoint is None else endpoint)
+        # A configured recipient alone does not grant consent. An explicitly
+        # empty or invalid environment override disables reporting instead of
+        # silently falling back to the official recipient.
+        self.endpoint = validate_endpoint(os.getenv('ULS_REPORTING_URL', DEFAULT_ENDPOINT)
+                                          if endpoint is None else endpoint)
         if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
             raise ValueError('Invalid reporting version')
         self.version, self.sender, self.clock = version, sender, clock

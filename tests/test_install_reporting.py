@@ -17,7 +17,7 @@ import zipfile
 from universal_led.auth import Sessions
 from universal_led.config_archive import export_portable
 from universal_led.configurator import HTML, make_handler
-from universal_led.install_reporting import InstallReporter, INTERVAL, RETRY, send_heartbeat, validate_endpoint, _NoRedirect
+from universal_led.install_reporting import InstallReporter, DEFAULT_ENDPOINT, INTERVAL, RETRY, send_heartbeat, validate_endpoint, _NoRedirect
 from universal_led.reporting_server import create_app, ReportingStore, RETENTION, DAY, HEARTBEAT_PATH, STATS_PATH
 from universal_led.public_demo import demo_payload
 
@@ -43,6 +43,42 @@ class ReportingClientTests(TestCase):
             reporter.set_enabled(True)
         self.assertFalse(reporter.status()['configured'])
         self.sender.assert_not_called()
+
+    def test_default_official_recipient_requires_fresh_explicit_consent(self):
+        with patch.dict(os.environ, {}, clear=True):
+            reporter = InstallReporter(self.root.name, sender=self.sender,clock=lambda:self.now)
+            self.assertEqual(reporter.status()['endpoint'],
+                             'https://uls.dadstoolbx.com/api/v1/installations/heartbeat')
+            self.assertTrue(reporter.status()['configured'])
+            self.assertFalse(reporter.status()['enabled'])
+            self.assertFalse(reporter.refresh_once())
+            self.assertFalse(reporter.path.exists())
+            self.sender.assert_not_called()
+            reporter.set_enabled(True)
+            self.sender.assert_not_called()
+            self.assertTrue(reporter.refresh_once())
+            self.assertEqual(self.sender.call_args.args[0], DEFAULT_ENDPOINT)
+            self.assertFalse(reporter.set_enabled(False)['enabled'])
+            self.assertFalse(reporter.refresh_once())
+
+    def test_recipient_override_disable_and_same_receiver_upgrade(self):
+        with patch.dict(os.environ, {'ULS_REPORTING_URL': DEFAULT_ENDPOINT}):
+            previous = InstallReporter(self.root.name, sender=self.sender,clock=lambda:self.now)
+            previous.set_enabled(True)
+            previous.refresh_once()
+            old_id = self.sender.call_args.args[1]['installation_id']
+        with patch.dict(os.environ, {}, clear=True):
+            upgraded = InstallReporter(self.root.name, sender=self.sender,clock=lambda:self.now)
+            self.assertTrue(upgraded.status()['enabled'])
+            self.assertFalse(upgraded.refresh_once())
+            self.assertEqual(upgraded._load()['installation_id'],old_id)
+        for override in ('', 'http://invalid.test/api/v1/installations/heartbeat', ENDPOINT):
+            with patch.dict(os.environ, {'ULS_REPORTING_URL': override}):
+                disabled = InstallReporter(self.root.name, sender=self.sender,clock=lambda:self.now)
+                self.assertFalse(disabled.status()['enabled'])
+                self.assertFalse(disabled.refresh_once())
+                self.assertEqual(disabled.status()['configured'], override == ENDPOINT)
+        self.sender.assert_called_once()
 
     def test_reporting_does_not_require_hotspot_secret_directory_access(self):
         # Pi installation and updates deliberately restrict secrets/ to root.

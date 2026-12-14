@@ -15,9 +15,9 @@ Universal LED Scoreboard is a Raspberry Pi application for a **64×32 RGB LED ma
 
 ### Installation reporting and privacy
 
-Reporting is disabled by default. No report is sent unless an administrator explicitly opts in to a configured HTTPS receiver under **System → Optional installation reporting**. The board sends only a random installation ID, ULS package version and schema version approximately every six hours. It does not send board settings, Wi-Fi credentials, location, hostname or display contents. As with any web request, the receiver sees the connection's IP address; check the receiver's privacy policy.
+Reporting is disabled by default. No report is sent unless an administrator explicitly opts in to a configured HTTPS receiver under **System → Optional installation reporting**. The board sends only a random installation ID, ULS package version and schema version approximately every six hours. It does not send board settings, Wi-Fi credentials, location, hostname or display contents. The default recipient is the official [ULS website](https://uls.dadstoolbx.com/#privacy). Cloudflare and hosting infrastructure may process connection IP addresses and maintain security or network logs independently of the reporting database. The official reporting database contains no raw connection IPs and publishes only aggregate activity counts. A self-hosted operator may set `ULS_REPORTING_URL` in the ULS web service environment to another valid HTTPS heartbeat endpoint; explicitly setting it to an empty value disables outgoing reporting. Reports are sent only to the recipient recorded in the administrator's saved consent; opting in to a different recipient replaces the local reporting ID.
 
-Opting out stops future requests and removes the local reporting ID; a request already in progress may finish. Changing the recipient requires fresh consent. A participating installation is counted only within the relevant activity window, not as a verified physical board or a permanent registry.
+Opting out stops future requests and removes the local reporting ID; a request already in progress may finish. A participating installation is counted only within the relevant activity window, not as a verified physical board or a permanent registry.
 
 ## Native plugins
 
