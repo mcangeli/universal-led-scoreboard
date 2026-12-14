@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.11.0 (development candidate)
+## v0.11.0 (2026-12-14)
 
 - Publish the v1.0 roadmap with onboarding, reliability, hardware qualification and feature-freeze gates.
 - Add an authenticated six-step guided setup. Fresh system installations open it automatically; existing installations can start it voluntarily. Save, defer and resume guide progress without resetting settings, changing Wi-Fi or enabling reporting.
@@ -12,7 +12,7 @@
 
 - Add Bright Room, Indoor and Low Light matrix brightness presets that fill the normal/night fields without saving. Add authenticated temporary brightness requests for 15, 30, 60 or 120 minutes, with immediate cancellation and monotonic expiry. The physical worker redraws unchanged frames without restarting, resumes the current saved schedule at expiry, and ignores malformed or absent runtime state. No saved settings, display rotation or live-game rules change.
 
-Validation: 2,069 tests run (2,054 passed, 15 expected skips, no failures). New tests cover authenticated routes, setup persistence, no configuration writes, the guide's front-end flow, report redaction, numeric branch ordering, advanced selection, installed-branch status, catalog search, snapshot previews and advisory update/compatibility metadata, brightness presets, authenticated timed override, expiration and physical-worker redraw. Physical and fresh-install validation pending.
+Validation: 2,069 tests run (2,054 passed, 15 expected skips, no failures). New tests cover authenticated routes, setup persistence, no configuration writes, the guide's front-end flow, report redaction, numeric branch ordering, advanced selection, installed-branch status, catalog search, snapshot previews and advisory update/compatibility metadata, brightness presets, authenticated timed override, expiration and physical-worker redraw. Operator confirmed that the Health and Setup Guide pages load, the updated branch picker works, and temporary physical brightness works correctly (2026-12-14). Fresh-install qualification, extended hardware testing and individual physical catalog checks remain part of the v0.12/v1.0 reliability roadmap.
 
 ## v0.10.0 (2026-12-14)
 

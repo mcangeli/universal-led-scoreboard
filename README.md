@@ -10,7 +10,7 @@ Universal LED Scoreboard is a Raspberry Pi application for a **64×32 RGB LED ma
 - **Priority:** Eligible live games take precedence over final/scheduled games and supplemental content, except for opt-in [scheduled plugin overrides](docs/PLUGIN-DEVELOPMENT.md#opt-in-scheduled-overrides-and-cached-providers-v096). Final and scheduled games return when no eligible live games remain; standings share idle slots with scheduled and final scores.
 - **Standings and alerts:** Configurable standings for MLB, NHL, NBA, WNBA, NFL, MLS, NWSL and English football, plus optional scoring notifications. Availability and detail depend on the upstream providers.
 - **Extras:** Configurable news sources, time and weather, team colors, brightness and matrix settings.
-- **Administration:** Browser dashboard, board preview, Wi-Fi management, service controls and preflight-tested software updates.
+- **Administration:** Browser dashboard, board preview, Wi-Fi management, service controls and preflight-tested software updates. v0.11.0 adds guided setup, health diagnostics, a cleaner update-branch picker, catalog discovery and timed brightness controls.
 - **Optional installation reporting (v0.10.0):** Off by default; administrators may choose to contribute to aggregate active-installation counts.
 
 ### Installation reporting and privacy
@@ -19,7 +19,7 @@ Reporting is disabled by default. No report is sent unless an administrator expl
 
 Opting out stops future requests and removes the local reporting ID; a request already in progress may finish. A participating installation is counted only within the relevant activity window, not as a verified physical board or a permanent registry.
 
-[Roadmap to v1.0](docs/V100-ROADMAP.md) · [Setup guide and health diagnostics (v0.11 development)](docs/SETUP-AND-HEALTH.md)
+[Roadmap to v1.0](docs/V100-ROADMAP.md) · [Setup guide and health diagnostics (v0.11.0)](docs/SETUP-AND-HEALTH.md)
 
 ## Native plugins
 

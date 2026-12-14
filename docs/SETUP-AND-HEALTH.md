@@ -1,4 +1,4 @@
-# Setup guide and health diagnostics (v0.11 development)
+# Setup guide and health diagnostics (v0.11.0)
 
 ## First-run setup
 After a fresh supported system installation, sign in with the administrator password set during installation. The dashboard opens a six-step guided setup:
