@@ -41,7 +41,8 @@ def line(frame, a, b, color):
 
 def render_live_map(page, target, favorites):
     frame = Framebuffer()
-    text(frame, 'DEMO MIAMI' if page.demo else 'F1 LIVE TRACK', 0, YELLOW if page.demo else GREEN)
+    title = ('DEMO OVAL' if page.league == 'NASCAR' else 'DEMO MIAMI') if page.demo else page.league + ' LIVE TRACK'
+    text(frame, title, 0, YELLOW if page.demo else GREEN)
     for a,b in zip(page.track,page.track[1:]):
         line(frame,a,b,(50,102,125))
     visible = [(car.driver, point) for car in page.map_data.cars
@@ -71,7 +72,7 @@ def render_page(page, elapsed=0, *, now=0, map_time=None, timezone='UTC', favori
     if page.demo:
         accent = YELLOW
     header = ('DEMO ' if page.demo else '') + page.subtitle
-    text(frame, header or 'F1', 0, accent)
+    text(frame, header or page.league, 0, accent)
     for x in range(64):
         frame.pixel(x, 6, (55, 70, 85))
     if page.track:
@@ -111,9 +112,9 @@ def render_page(page, elapsed=0, *, now=0, map_time=None, timezone='UTC', favori
     return frame
 
 
-def render_alert(title, detail, *, demo=False):
+def render_alert(title, detail, *, demo=False, league='F1'):
     frame = Framebuffer()
-    text(frame, 'DEMO F1' if demo else 'F1 RACE CONTROL', 1, YELLOW)
+    text(frame, 'DEMO '+league if demo else league+' RACE CONTROL', 1, YELLOW)
     text(frame, title, 12, RED if title == 'RED FLAG' else YELLOW)
     text(frame, detail, 24, WHITE)
     return frame

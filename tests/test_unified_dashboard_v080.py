@@ -10,7 +10,7 @@ class UnifiedDashboardTests(unittest.TestCase):
         cls.source = inspect.getsource(configurator)
 
     def test_overview_counts_every_supported_sport(self):
-        self.assertIn("['mlb','nhl','nba','wnba','nfl','mls','nwsl','english','f1'].filter", self.source)
+        self.assertIn("['mlb','nhl','nba','wnba','nfl','mls','nwsl','english','f1','nascar'].filter", self.source)
         self.assertIn("enabled.length+' enabled sports: '", self.source)
         self.assertIn("favorites.length+' favorites'", self.source)
 

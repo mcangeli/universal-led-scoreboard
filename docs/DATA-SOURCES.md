@@ -32,6 +32,17 @@
 
 See [F1 setup and provider requirements](F1-MOTORSPORT.md). Full live timing and telemetry require a provider account with suitable access. Experimental ESPN classification requires no account but still needs live-session validation; simulation uses no external data.
 
+## NASCAR Cup Series (v0.10.0 candidate)
+
+| Feature | Provider |
+| --- | --- |
+| Calendar, results and experimental live classifications | `https://site.api.espn.com/apis/site/v2/sports/racing/nascar-premier/scoreboard` |
+| Championship points | `https://site.api.espn.com/apis/v2/sports/racing/nascar-premier/standings` |
+| NASCAR Cup headlines | `https://www.motorsport.com/rss/nascar-cup/news/` |
+| Synthetic race and map | Local original demo, not real telemetry |
+
+No subscription or key required for ESPN; live order and lap semantics are unverified. See [NASCAR setup, offseason seed and provider limitations](NASCAR-MOTORSPORT.md).
+
 ## Weather and news endpoints
 
 | Feature | Current endpoint |

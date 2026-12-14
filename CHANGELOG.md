@@ -14,7 +14,9 @@
 
 - Add opt-in experimental ESPN classification fallback: no account required, explicit individual session status and ordered competitors, cached background polling, source/status diagnostics, and no synthetic gaps or map locations. Completed Miami and Abu Dhabi 2026 responses verified; actual live changes remain unverified.
 
-Validation: the operator confirmed the first candidate's synthetic race simulation worked. Automated validation: 2,012 tests run (1,997 passed, 15 expected skips, no failures). The operator confirmed the synthetic animated map now displays; actual OpenF1 and ESPN live-session validation is pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md).
+- Native NASCAR Cup Series: independently configurable countdown, championship points, results, NASCAR Cup RSS, keyless experimental ESPN classifications, broadcast delay, fair live/idle rotation and a locally simulated race with flag alerts and animated oval. Verified historical 2026 ESPN race/points responses; actual live timing and car positions remain unverified/unavailable respectively. Added a bounded 2027 Daytona opening-race countdown seed while ESPN has no upcoming season events.
+
+Validation: the operator confirmed the first candidate's synthetic race simulation worked. Automated validation: 2,022 tests run (2,007 passed, 15 expected skips, no failures). The operator confirmed the synthetic animated map now displays; actual OpenF1 and ESPN live-session validation is pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md) and [NASCAR Cup setup and validation](docs/NASCAR-MOTORSPORT.md).
 
 ## v0.9.10 (unreleased)
 
