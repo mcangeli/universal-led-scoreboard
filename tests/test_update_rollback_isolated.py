@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "scripts" / "uls-update").read_text()
-ROLLBACK = "rollback() {" + SCRIPT.split("rollback() {", 1)[1].split("\ntrap rollback ERR", 1)[0]
+ROLLBACK = "verify_readability() {" + SCRIPT.split("verify_readability() {", 1)[1].split("\ntrap rollback ERR", 1)[0]
 READY = "wait_for_web() {" + SCRIPT.split("wait_for_web() {", 1)[1].split("\nrollback() {", 1)[0]
 
 
@@ -36,6 +36,106 @@ class IsolatedRollbackTests(unittest.TestCase):
         return subprocess.check_output(["git", *args], cwd=self.app, text=True,
                                        stderr=subprocess.DEVNULL).strip()
 
+    def deploy(self, mode, target="main"):
+        import sys
+        self.git("checkout", "-q", "main")
+        package = self.app / "universal_led"
+        package.mkdir(exist_ok=True)
+        (package / "__init__.py").touch()
+        for module in ("matrix_settings.py", "brightness_schedule.py"):
+            (package / module).write_bytes((ROOT / "universal_led" / module).read_bytes())
+        source = package / "version.py"
+        source.write_text("old")
+        self.git("add", "universal_led")
+        self.git("commit", "-qm", "baseline")
+        old = self.git("rev-parse", "HEAD")
+        self.git("checkout", "-qb", "next")
+        source.write_text("new")
+        self.git("commit", "-qam", "update")
+        new = self.git("rev-parse", "HEAD")
+        self.git("checkout", "-q", "main")
+        harness = r"""
+umask 077
+OWNER=installer
+runuser() {
+  if [[ "$2" == uls ]]; then
+    echo "read $(cat universal_led/version.py) $(stat -c %a universal_led/version.py)"
+    if [[ "$MODE" == denied && $(git rev-parse HEAD) == "$NEW" ]]; then
+      cat >/dev/null
+      return 1
+    fi
+  fi
+  shift 3
+  "$@"
+}
+install() { :; }
+bash() {
+  if [[ "$1" == */uls-matrix-control ]]; then
+    echo apply
+    (source "$CONTROLLER" apply)
+  fi
+}
+systemctl() {
+  echo "$*" >&2
+  case "$1" in
+    show)
+      if [[ "$MODE" == query && $(git rev-parse HEAD) == "$NEW" ]]; then return 1; fi
+      case "$MODE" in enabled|disabled) echo loaded ;; *) echo not-found ;; esac ;;
+    is-active) [[ "$3" == uls-web.service || "$MODE" == enabled ]] ;;
+  esac
+}
+sleep() { :; }
+curl() { echo 200; }
+"""
+        controller = (ROOT / "scripts/uls-matrix-control").read_text()
+        controller = controller.replace('"$EUID"', '0').replace('/etc/systemd/system/', '')
+        controller = controller.replace('/etc/uls/', '').replace('/opt/uls/app', '"$APP"')
+        controller = controller.replace('/opt/uls/venv/bin/python', '"$VENV/bin/python"')
+        script = self.app / ".git/controller"
+        self.addCleanup(script.unlink, missing_ok=True)
+        script.write_text(controller)
+        # Simulated system files live outside Git's status checks.
+        (self.app / ".git/info/exclude").write_text("matrix*.json\nuls-matrix.service\n")
+        (self.app / "uls-matrix.service").touch()
+        (self.app / "matrix.json").write_text('{"enabled":%s}' % str(mode == "enabled").lower())
+        env = dict(os.environ, APP=str(self.app), OLD=old, NEW=new, OLD_BRANCH="main",
+                   BRANCH=target, MODE=mode, CONTROLLER=str(script), VENV=sys.prefix,
+                   PYTHONDONTWRITEBYTECODE="1")
+        body = (SCRIPT[:SCRIPT.index("APP=")] + harness +
+                SCRIPT[SCRIPT.index("as_owner()"):SCRIPT.index('cd "$APP"')] +
+                SCRIPT[SCRIPT.index("wait_for_web()"):])
+        result = subprocess.run(["bash", "-c", body], env=env, cwd=self.app,
+                                capture_output=True, text=True, timeout=10)
+        output = result.stdout + result.stderr
+        self.assertIn("read new 644", output)
+        if mode in ("query", "denied"):
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(output.count("Restoring "), 1, output)
+            self.assertIn("Rollback completed", output)
+            self.assertIn("read old 644", output)
+            self.assertEqual(self.git("rev-parse", "HEAD"), old)
+            self.assertEqual(self.git("branch", "--show-current"), "main")
+            self.assertIn("restart uls-web.service", output)
+        else:
+            self.assertEqual(result.returncode, 0, output)
+            self.assertEqual(self.git("rev-parse", "HEAD"), new)
+        return output
+
+    def test_emulator_merge(self):
+        self.assertNotIn("apply", self.deploy("absent"))
+
+    def test_enabled_matrix(self):
+        self.assertIn("restart uls-matrix.service", self.deploy("enabled"))
+
+    def test_disabled_matrix(self):
+        self.assertIn("stop uls-matrix.service", self.deploy("disabled"))
+
+    def test_query_failure_rolls_back_once(self):
+        self.deploy("query")
+
+    def test_unreadable_branch_checkout_rolls_back_once(self):
+        self.deploy("denied", "next")
+
     def run_rollback(self, failure="", trigger="false"):
         harness = r"""
 set -Eeuo pipefail
@@ -55,10 +155,12 @@ bash() {
 }
 systemctl() {
   case "$*" in
-    "list-unit-files uls-matrix.service --no-legend") [[ "$FAILURE" != matrix_query ]] || return 7; echo uls-matrix.service ;;
+    "show uls-matrix.service "*) [[ "$FAILURE" != matrix_query ]] || return 7; echo loaded ;;
     *) printf 'systemctl %s\n' "$*" ;;
   esac
 }
+runuser() { cat >/dev/null; }
+VENV=/unused
 wait_for_web() { printf 'ready-check\n'; [[ "$FAILURE" != health ]]; }
 """
         env = dict(os.environ, APP=str(self.app), OLD=self.old, OLD_BRANCH="main", FAILURE=failure)

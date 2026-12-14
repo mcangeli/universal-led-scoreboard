@@ -31,11 +31,19 @@ fi
 [[ -d "$APP/.git" && -x "$VENV/bin/python" ]] || { echo "Missing ULS checkout or Python environment" >&2; exit 1; }
 OWNER=$(stat -c %U "$APP")
 [[ "$OWNER" != root ]] || { echo "Refusing to run git as root: /opt/uls/app must belong to an installer user" >&2; exit 1; }
-as_owner() { runuser -u "$OWNER" -- "$@" 9>&-; }
+as_owner() {
+  case "$1 ${2:-}" in
+    "git checkout"|"git merge"|"git reset"|"git worktree")
+      # Set this after PAM and only for checkout operations.
+      runuser -u "$OWNER" -- sh -c 'umask 022; exec "$@"' sh "$@" 9>&- ;;
+    *) runuser -u "$OWNER" -- "$@" 9>&- ;;
+  esac
+}
 cd "$APP"
 BRANCH=$(as_owner git branch --show-current)
 [[ -n "$BRANCH" && "$BRANCH" != HEAD ]] || { echo "A checked-out branch is required for updates." >&2; exit 1; }
-[[ -z "$(as_owner git status --porcelain)" ]] || { echo "Working tree has local changes; update cancelled." >&2; exit 1; }
+status=$(as_owner git status --porcelain)
+[[ -z "$status" ]] || { echo "Working tree has local changes; update cancelled." >&2; exit 1; }
 echo "Checking remote branches..."
 OLD=$(as_owner git rev-parse HEAD)
 OLD_BRANCH="$BRANCH"
@@ -45,6 +53,10 @@ if [[ -n "$TARGET" ]]; then
 fi
 NEW=$(as_owner git ls-remote --exit-code "$REMOTE" "refs/heads/$BRANCH" | awk 'NR==1{print $1}')
 [[ "$NEW" =~ ^[a-f0-9]{40}$ ]] || { echo "Target branch unavailable" >&2; exit 1; }
+# A one-time bootstrap can pin the reviewed branch tip before staging.
+if [[ -n "${ULS_EXPECTED_COMMIT:-}" && "$NEW" != "$ULS_EXPECTED_COMMIT" ]]; then
+  echo "Remote tip differs from reviewed bootstrap commit" >&2; exit 1
+fi
 if [[ "$OLD" == "$NEW" && "$OLD_BRANCH" == "$BRANCH" ]]; then echo "Already up to date ($OLD)."; exit 0; fi
 echo "Fetching selected branch $BRANCH..."
 as_owner git fetch "$REMOTE" "$BRANCH"
@@ -83,9 +95,40 @@ wait_for_web() {
   done
   return 1
 }
+verify_readability() {
+  # Only tracked runtime files. Never chmod data, secrets or recovery state.
+  as_owner git ls-files -z -- universal_led plugins config |
+    runuser -u uls -- "$VENV/bin/python" -I -c '
+import sys
+paths = sys.stdin.buffer.read().split(b"\0")
+if b"universal_led/__init__.py" not in paths:
+    sys.exit("Missing application package")
+for path in paths:
+    if path:
+        with open(path, "rb"):
+            pass
+' 9>&-
+}
+
+reconcile_matrix() {
+  local state
+  if ! state=$(systemctl show uls-matrix.service --property=LoadState --value); then
+    echo "could not determine matrix service state" >&2
+    return 1
+  fi
+  case "$state" in
+    not-found) return 0 ;;
+    loaded) bash "$APP/scripts/uls-matrix-control" apply ;;
+    *) echo "Unexpected matrix load state: $state" >&2; return 1 ;;
+  esac
+}
+
 rollback() {
   local failed_status=${1:-$?}
-  local rollback_failed=0 current_branch restored_head restored_branch restored_status matrix_units
+  # ERR is inherited by functions, pipelines and command substitutions.
+  # Let child failures propagate to the original shell before restoring.
+  if [[ "$BASHPID" != "$$" ]]; then exit "$failed_status"; fi
+  local rollback_failed=0 current_branch restored_head restored_branch restored_status
   trap - ERR
   # Avoid recursively entering rollback on a second graceful stop.
   trap '' INT TERM
@@ -115,6 +158,7 @@ rollback() {
       rollback_failed=1
     fi
   }
+  attempt verify_readability
   attempt install -m 755 "$APP/scripts/ulsctl" /usr/local/bin/ulsctl
   attempt install -m 755 "$APP/scripts/uls-update" /usr/local/bin/uls-update
   attempt bash "$APP/scripts/install-dashboard-update-helper.sh"
@@ -130,12 +174,7 @@ rollback() {
   fi
   # Avoid provisioning or changing network profiles during rollback.
   attempt systemctl restart uls-web.service
-  if ! matrix_units=$(systemctl list-unit-files uls-matrix.service --no-legend); then
-    echo "Rollback step failed: could not determine matrix service state" >&2
-    rollback_failed=1
-  elif grep -q uls-matrix.service <<< "$matrix_units"; then
-    attempt bash "$APP/scripts/uls-matrix-control" apply
-  fi
+  attempt reconcile_matrix
   attempt wait_for_web
   if (( rollback_failed )); then
     echo "CRITICAL: Rollback incomplete; check: sudo ulsctl status; sudo ulsctl logs" >&2
@@ -152,6 +191,7 @@ if [[ "$BRANCH" == "$OLD_BRANCH" ]]; then
 else
   as_owner git checkout -B "$BRANCH" "$NEW"
 fi
+verify_readability
 # Refresh the installed CLI after the candidate has passed its tests.
 # The operator invokes /usr/local/bin/ulsctl, not the Git checkout copy.
 install -m 755 "$APP/scripts/ulsctl" /usr/local/bin/ulsctl
@@ -165,10 +205,7 @@ bash "$APP/scripts/provision-hotspot.sh"
 bash "$APP/scripts/install-wifi-hotspot-maintenance.sh"
 systemctl restart uls-web.service
 # Reconcile physical output with saved enabled state. A disabled matrix stays off.
-matrix_units=$(systemctl list-unit-files uls-matrix.service --no-legend)
-if grep -q uls-matrix.service <<< "$matrix_units"; then
-  bash "$APP/scripts/uls-matrix-control" apply
-fi
+reconcile_matrix
 wait_for_web
 trap - ERR INT TERM
 echo "ULS updated successfully: $OLD -> $NEW"

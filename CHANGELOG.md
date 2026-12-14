@@ -1,6 +1,7 @@
 # Changelog
 
 ## v0.12.0 (development candidate)
+- Handle absent emulator matrix units, verify application reads as uls and limit rollback to the parent shell. See [bootstrap instructions](docs/UPDATER-BOOTSTRAP.md) for affected systems. Automated validation ran 2,119 tests with 15 skips and no failures.
 
 - Harden dashboard and CLI update coordination: root-owned update status, logs and shared lock outside the runtime/data directories writable by the web service. Bind the validated branch to a single detached systemd job rather than a separate mutable target request; retire the redundant sudo launcher. Preserve historical logs in their old location without copying them into the privileged state directory.
 - Detect interrupted persisted update jobs using the observed systemd service state, keeping the previous log available without rewriting it or claiming recovery. Root-only updater state migration, actual systemd scheduling, interrupted upgrades and rollback on hardware still require validation.

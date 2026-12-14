@@ -30,7 +30,7 @@ class DashboardUpdateTests(unittest.TestCase):
     def test_emulator_update_does_not_require_matrix_service(self):
         updater = (ROOT / 'scripts' / 'uls-update').read_text()
         cli = (ROOT / 'scripts' / 'ulsctl').read_text()
-        self.assertIn('list-unit-files uls-matrix.service', updater)
+        self.assertIn('show uls-matrix.service --property=LoadState', updater)
         self.assertIn('list-unit-files uls-matrix.service', cli)
 
     def test_dashboard_polls_update_progress(self):

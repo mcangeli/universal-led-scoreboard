@@ -45,6 +45,7 @@ class FavoriteLivePriorityTests(unittest.TestCase):
             self.assertEqual(renderer.game(),favorite)
             renderer.apply({**settings,'mlb':{**settings['mlb'],'mode':'all'}})
             self.assertEqual(renderer.game(),live)
+    @patch("universal_led.runtime_settings.time.monotonic", new=lambda: 100.0)
     def test_all_mode_rotates_all_live_games(self):
         with tempfile.TemporaryDirectory() as directory:
             favorite=BaseballGame(away='ATL',home='MIA',status='live')
