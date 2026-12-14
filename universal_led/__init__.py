@@ -1,7 +1,7 @@
 """Universal LED Scoreboard package metadata.
 
-Keep the package version aligned with the latest stable ULS Core release.
+Keep the package version aligned with the ULS Core release or final release candidate.
 External screen plugins have independent versions and release schedules.
 """
 
-__version__ = "0.9.9"
+__version__ = "0.10.0"

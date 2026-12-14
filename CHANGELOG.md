@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.10.0 (unreleased development candidate)
+## v0.10.0 (final release candidate; not tagged)
 
 - Native Formula 1 sport with an opt-in settings panel, local-time session countdowns, offline circuit maps, driver and constructor standings, latest race results and optional F1 news.
 - Optional authenticated OpenF1 timing for practice, qualifying, sprint and race, with paged driver positions, gaps, tire compounds, race-control alerts, spoiler delay and optional exclusive live priority.
@@ -26,7 +26,7 @@
 
 - Configure the official ULS receiver by default for new and existing installations without sending any report or generating an ID before explicit opt-in. Preserve consent and identity for existing opt-ins to that same recipient; empty or invalid overrides fail closed. Document infrastructure privacy limitations.
 
-Validation: the operator confirmed the first candidate's synthetic race simulation worked. Automated validation: 2,034 tests run (2,019 passed, 15 expected skips, no failures); all 90 public demo frames rendered. The operator confirmed the synthetic animated map now displays; actual OpenF1 and ESPN live-session validation is pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md) and [NASCAR Cup setup and validation](docs/NASCAR-MOTORSPORT.md).
+Validation: the operator confirmed the first candidate's synthetic race simulation worked. Automated validation: 2,041 tests run (2,026 passed, 15 expected skips, no failures); all 90 public demo frames rendered. The operator confirmed successful reporting on the development Pi, deployed the initial Cloudflare rate limiting rule, and updated the Pi to the official-receiver candidate; final post-update endpoint and physical matrix checks are pending. The operator confirmed the synthetic animated map now displays; actual OpenF1 and ESPN live-session validation is pending. See [Formula 1 setup and validation](docs/F1-MOTORSPORT.md) and [NASCAR Cup setup and validation](docs/NASCAR-MOTORSPORT.md).
 
 ## v0.9.10 (unreleased)
 
