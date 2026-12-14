@@ -85,6 +85,12 @@ If dashboard restart support is absent on an upgraded installation:
 sudo bash /opt/uls/app/scripts/install-dashboard-restart-helper.sh
 ```
 
+### Internet outages
+
+ULS does not require a working internet connection to publish locally available content. Team-sport scoreboards keep the last-good data in memory during brief provider failures. When no successful refresh has occurred for longer than three configured polling intervals (at least 180 seconds), those cached MLB, NHL, NBA, WNBA, NFL and soccer score pages become ineligible, including any stale LIVE game that would otherwise suppress idle rotation. They remain available for diagnostics; a successful provider refresh automatically restores eligibility. For example, with a 60-second refresh interval a cached score expires after three minutes. The dashboard indicates expired scores. This is a score freshness limit, not a change to normal live-game priority. Motorsport timing continues to use its own snapshot expiry and configured broadcast-delay policy. Standings, news, weather and plugins have their own cache behavior. If no content is eligible, the splash remains available.
+
+To test an internet outage, block WAN access to the development Pi while maintaining LAN access and watch the browser preview/health page. Restore access and confirm the providers update without restarting the service. Do not disconnect a remotely managed Pi from its LAN or deliberately interrupt a software upgrade.
+
 The web interface uses HTTP on the local network. Do not expose it publicly without TLS and appropriate access controls.
 
 ## Fresh-card acceptance commands

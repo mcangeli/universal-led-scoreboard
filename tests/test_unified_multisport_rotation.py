@@ -373,6 +373,61 @@ class UnifiedMultisportTests(unittest.TestCase):
         self.options['mlb']['favorite_teams'] = ['BOS']
         self.assertEqual(self.render(0), 'splash')
 
+    def test_expired_nhl_live_snapshot_releases_idle_rotation_and_recovers(self):
+        from datetime import date
+        from universal_led.nhl_feed import NHLFeed
+        from universal_led.nhl_runtime import BackgroundNHLFeed
+        day = date(2026, 12, 14)
+        fetch = Mock(return_value={})
+        feed = NHLFeed(fetcher=fetch, clock=self.clock, refresh_seconds=60)
+        self.nhl.feed = BackgroundNHLFeed(feed)
+        working = plugin('working')
+        self.board.set_bullpen_slots((working,))
+        with patch('universal_led.nhl_feed.parse_scoreboard', return_value=[hockey(1, 'live')]):
+            feed.refresh(day)
+            self.assertTrue(self.render(0).startswith('game:nhl:'))
+            self.time = 61
+            fetch.side_effect = TimeoutError('offline')
+            feed.refresh(day)
+            self.assertTrue(self.render(180).startswith('game:nhl:'))
+            self.assertEqual(self.render(181), 'plugin:working')
+            self.assertEqual(self.board.rotation_diagnostics()['live_sports'], [])
+            self.assertEqual(len(feed.games()), 1)
+            self.assertEqual(fetch.call_count, 2)
+            fetch.side_effect = None
+            feed.refresh(day)
+            self.assertTrue(self.render(182).startswith('game:nhl:'))
+            self.assertEqual(self.board.rotation_diagnostics()['live_sports'], ['nhl'])
+
+    def test_invalid_plugin_duration_does_not_interrupt_live_game(self):
+        broken = plugin('broken')
+        broken.display_seconds = 'bad'
+        self.board.set_bullpen_slots((broken,))
+        self.mlb_games.entries = [baseball(1, 'live')]
+        self.assertTrue(self.render(0).startswith('game:mlb:'))
+        self.assertEqual(self.board.rotation_diagnostics()['provider_errors'], {'plugin:broken': 'ValueError'})
+        self.assertEqual(self.board.rotation_diagnostics()['priority'], 'live')
+
+    def test_broken_plugin_schedule_is_quarantined_without_blocking_other_content(self):
+        broken, working = plugin('broken'), plugin('working')
+        broken.scheduling = Mock(side_effect=RuntimeError('private provider error'))
+        self.board.set_bullpen_slots((broken, working))
+        self.assertEqual(self.render(0), 'plugin:working')
+        self.assertEqual(self.board.rotation_diagnostics()['provider_errors'], {'plugin:broken': 'RuntimeError'})
+        self.render(1)
+        self.assertEqual(broken.scheduling.call_count, 1)
+        self.render(5)
+        self.render(10)
+        self.assertEqual(broken.scheduling.call_count, 3)
+        self.assertEqual(self.board.bullpen_health()[0]['status'], 'quarantined')
+        broken.scheduling.side_effect = None
+        broken.scheduling.return_value = (True, False)
+        self.render(309)
+        self.assertEqual(broken.scheduling.call_count, 3)
+        for when in (310, 314, 318, 322, 326):
+            self.render(when)
+        self.assertEqual(self.board.bullpen_health()[0]['status'], 'healthy')
+
     def test_failed_provider_does_not_claim_display_or_block_other_plugins(self):
         broken, working = plugin('broken'), plugin('working')
         broken.frame.side_effect = RuntimeError('private plugin details')

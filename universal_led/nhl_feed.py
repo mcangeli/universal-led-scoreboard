@@ -8,6 +8,7 @@ from datetime import date
 from urllib.request import Request, urlopen
 
 from .nhl_data import HockeyGame, parse_scoreboard
+from .score_freshness import snapshot_expired
 
 API_BASE = "https://api-web.nhle.com/v1/score"
 
@@ -77,11 +78,16 @@ class NHLFeed:
         with self._lock:
             return list(self._games)
 
+    def display_games(self):
+        with self._lock:
+            if snapshot_expired(self.last_success, self.clock(), self.refresh_seconds):
+                return []
+            return list(self._games)
+
     def status(self) -> dict:
         with self._lock:
             # Detect a refresh loop that stopped without recording an error.
-            stale = (self.last_success is not None and
-                     self.clock() - self.last_success > max(3 * self.refresh_seconds, 180))
+            stale = snapshot_expired(self.last_success, self.clock(), self.refresh_seconds)
             return {
                 "state": ("starting" if self.last_attempt is None else
                           "error" if self.last_error else "stale" if stale else "running"),
@@ -90,4 +96,5 @@ class NHLFeed:
                 "date": self._day.isoformat() if self._day else None,
                 "last_attempt": self.last_attempt,
                 "last_success": self.last_success,
+                "snapshot_expired": stale,
             }

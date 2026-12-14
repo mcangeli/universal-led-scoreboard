@@ -20,6 +20,8 @@ from .season_countdown_settings import current as current_countdown
 from .season_countdown_screen import SeasonCountdownScreen
 from .mlb_opening_feed import MLBOpeningDayFeed
 
+from .score_freshness import display_games
+
 class ConfiguredMLBRenderer:
     def __init__(self,directory,feed,news=None,weather=None):
         self.directory=directory
@@ -59,7 +61,7 @@ class ConfiguredMLBRenderer:
         """Return the provider snapshots eligible under the MLB selection policy."""
         current=self.settings()
         settings=current['mlb']
-        all_games=self.feed.games() if games is None else games
+        all_games=display_games(self.feed) if games is None else games
         policy=InterruptionPolicy(**current.get('game_interruptions', {}))
         all_games=filter_interrupted_games(all_games, has_live_games=getattr(self, 'external_live_games', False),
                                            policy=policy)
@@ -79,7 +81,7 @@ class ConfiguredMLBRenderer:
         return games
 
     def rotation_games(self):
-        games = tuple(self.feed.games())
+        games = tuple(display_games(self.feed))
         return self._eligible_games(pool=True, games=games) + self._eligible_games(pool=False, games=games)
 
     def _selection(self):
@@ -121,7 +123,7 @@ class ConfiguredMLBRenderer:
 
     def has_games(self):
         policy=InterruptionPolicy(**self.settings().get('game_interruptions', {}))
-        return bool(filter_interrupted_games(self.feed.games(),
+        return bool(filter_interrupted_games(display_games(self.feed),
                     has_live_games=getattr(self, 'external_live_games', False), policy=policy))
 
     def has_live_games(self):
@@ -130,7 +132,7 @@ class ConfiguredMLBRenderer:
         Favorite-only mode limits eligibility to configured teams; fallback and
         all-games modes allow any live matchup to take precedence.
         """
-        games = self.feed.games()
+        games = display_games(self.feed)
         settings = self.settings()['mlb']
         if settings['mode'] == 'favorite':
             favorites = set(settings.get('favorite_teams',

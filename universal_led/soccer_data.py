@@ -9,6 +9,7 @@ from datetime import date
 from urllib.request import Request, urlopen
 
 from .soccer_feed import parse_scoreboard
+from .score_freshness import snapshot_expired
 
 LEAGUE_SLUGS = {"MLS": "usa.1", "NWSL": "usa.nwsl",
                 "EPL": "eng.1", "CHAMPIONSHIP": "eng.2",
@@ -87,14 +88,22 @@ class SoccerFeed:
         with self._lock:
             return list(self._games)
 
+    def display_games(self):
+        with self._lock:
+            if snapshot_expired(self.last_success, self.clock(), self.refresh_seconds):
+                return []
+            return list(self._games)
+
     def status(self):
         with self._lock:
+            stale = snapshot_expired(self.last_success, self.clock(), self.refresh_seconds)
             return {
                 "state": "starting" if self.last_attempt is None else
-                         "error" if self.last_error else "running",
+                         "error" if self.last_error else "stale" if stale else "running",
                 "error": self.last_error,
                 "games": len(self._games),
                 "date": self._day.isoformat() if self._day else None,
                 "last_attempt": self.last_attempt,
                 "last_success": self.last_success,
+                "snapshot_expired": stale,
             }

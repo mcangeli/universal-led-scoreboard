@@ -37,6 +37,8 @@ Status: v0.11.0 released on 2026-12-14; v0.12.0 reliability and compatibility is
 - [x] Brightness presets and temporary brightness override — automated tests and operator-confirmed physical override.
 - [ ] v0.12.0 audit, failure testing, clean-install certification.
   - Updater job isolation, root-owned state and interruption visibility: initial candidate installed successfully on the development Pi; the next upgrade exercises the updated systemd worker. Failed-upgrade rollback and readiness now tested with isolated real Git repositories; hardware failure validation remains pending.
+  - Internet outage and recovery: operator verified the development Pi continued operating with internet blocked and updated again when access returned. Simulated prolonged outage now expires stale team-sport scores and resumes idle content. Offline cold boot and Pi 3 physical validation remain pending.
+  - Plugin scheduling faults: isolated and quarantined in deterministic tests; faulty-plugin hardware testing remains pending.
   - Installer resume: missing credentials and first-run progress, plus hotspot permission isolation covered in simulated installer tests; fresh-card installation still required.
   - Durable portable settings restore: automatic rollback after an interrupted process, tested with abrupt subprocess exits and interrupted recovery. Real Raspberry Pi restart/restore validation remains pending.
 - [ ] v1.0 RC soak, physical validation and documentation.

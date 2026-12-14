@@ -5,6 +5,8 @@ from .game_interruptions import InterruptionPolicy, filter_interrupted_games
 from .score_change_observer import ScoreChangeObserver
 from .nfl_screen import NFLScreen
 
+from .score_freshness import display_games
+
 class ConfiguredNFLRenderer:
     def __init__(self, feed, *, favorite_teams=None, mode="fallback",
                  rotation_seconds=12, clock=time.monotonic, scoring_alerts=None):
@@ -33,7 +35,7 @@ class ConfiguredNFLRenderer:
 
     def _eligible_games(self, *, pool=None, games=None):
         if games is None:
-            games = self.feed.games()
+            games = display_games(self.feed)
         if pool is not None:
             games = [game for game in games if (game.status == 'live') == pool]
         selected = select_games(games, self.favorite_teams, self.mode)
@@ -41,7 +43,7 @@ class ConfiguredNFLRenderer:
                                         policy=self.interruption_policy)
 
     def rotation_games(self):
-        games = tuple(self.feed.games())
+        games = tuple(display_games(self.feed))
         return self._eligible_games(pool=True, games=games) + self._eligible_games(pool=False, games=games)
 
     def has_games(self):

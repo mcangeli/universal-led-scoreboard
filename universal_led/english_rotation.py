@@ -13,6 +13,8 @@ from .game_interruptions import InterruptionPolicy
 from .soccer_pregame import with_cached_records
 
 
+from .score_freshness import display_games
+
 class EnglishFootballRenderer:
     def __init__(self, feeds, *, enabled=None, favorite_teams=(), mode="fallback",
                  rotation_seconds=12, goal_seconds=8, clock=time.monotonic, scoring_alerts=None, standings_caches=None, timezone='America/New_York'):
@@ -49,7 +51,7 @@ class EnglishFootballRenderer:
                 continue
             cache = self.standings_caches.get(league)
             rows = cache.rows() if cache is not None else ()
-            matches.extend(with_cached_records(match, rows) for match in self.feeds[league].games()
+            matches.extend(with_cached_records(match, rows) for match in display_games(self.feeds[league])
                            if match.league == league)
         return matches
 

@@ -2,6 +2,7 @@
 import threading
 import logging
 import time
+from .score_freshness import display_games
 
 _LOG = logging.getLogger(__name__)
 from datetime import datetime
@@ -42,7 +43,7 @@ class BackgroundNBAFeed:
 
     def refresh_once(self):
         games = self.feed.refresh(self.day_provider())
-        if self.on_games is not None and self.feed.status().get("state") != "error":
+        if self.on_games is not None and self.feed.status().get("state") == "running":
             self.on_games(games)
         return games
 
@@ -73,6 +74,9 @@ class BackgroundNBAFeed:
 
     def games(self):
         return self.feed.games()
+
+    def display_games(self):
+        return display_games(self.feed)
 
     def status(self):
         return self.feed.status()

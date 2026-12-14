@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 import threading
+import math
 import time
 from pathlib import Path
 from .clock_screen import ClockScreen
@@ -344,7 +345,7 @@ class MultiSportRenderer:
         for key, entry in self._pending_finals.items():
             idle.setdefault(key, entry)
 
-    def _supplemental_content(self, idle, settings, now):
+    def _supplemental_content(self, idle, settings, now, plugins):
         directory = getattr(self.mlb, 'directory', None)
         if directory is not None:
             self._time_content(idle, directory)
@@ -360,16 +361,14 @@ class MultiSportRenderer:
                     lambda elapsed, sections=sections: standings.render_pages(sections, elapsed))
         if self.news is not None:
             self._news_content(idle, settings.get('news', {}))
-        for index, plugin in enumerate(self.bullpen_slots):
-            if now < self._bullpen_retry_at.get(index, 0):
-                continue
-            if not self._plugin_schedule_policy(plugin)[0]:
+        for index, (plugin, eligible, _, seconds, cadence) in plugins.items():
+            if not eligible:
                 continue
             key = self._plugin_key(index, plugin)
             idle[key] = Content(
-                max(1, min(3600, getattr(plugin, 'display_seconds', self._interval))),
+                seconds,
                 lambda elapsed, index=index, plugin=plugin: self._draw_plugin(index, plugin, elapsed, ("idle", self._fair.turn)),
-                cadence=max(1, int(getattr(plugin, 'appearance_every_pages', 1))))
+                cadence=cadence)
 
     def _time_content(self, idle, directory):
         try:
@@ -457,20 +456,40 @@ class MultiSportRenderer:
         policy = getattr(plugin, 'scheduling', None)
         return policy(self.wall_clock()) if callable(policy) else (True, False)
 
-    def _scheduled_override(self, now):
+    def _plugin_candidates(self, now):
+        """A broken schedule or duration must not abort the entire frame."""
         candidates = {}
         for index, plugin in enumerate(self.bullpen_slots):
             if now < self._bullpen_retry_at.get(index, 0):
                 continue
-            eligible, override = self._plugin_schedule_policy(plugin)
+            try:
+                eligible, override = self._plugin_schedule_policy(plugin)
+                if type(eligible) is not bool or type(override) is not bool:
+                    raise ValueError('Invalid plugin scheduling policy')
+                seconds = getattr(plugin, 'display_seconds', self._interval)
+                if type(seconds) not in (int, float) or not math.isfinite(seconds):
+                    raise ValueError('Invalid plugin display duration')
+                seconds = max(1, min(3600, seconds))
+                cadence = max(1, int(getattr(plugin, 'appearance_every_pages', 1)))
+                candidates[index] = (plugin, eligible, override, seconds, cadence)
+            except Exception as exc:
+                self._record_plugin_failure(index, exc, retry=5)
+                self._provider_errors[self._plugin_key(index, plugin)] = type(exc).__name__
+        return candidates
+
+    def _scheduled_override(self, now, plugins=None):
+        candidates = {}
+        if plugins is None:
+            plugins = self._plugin_candidates(now)
+        for index, (plugin, eligible, override, seconds, _) in plugins.items():
             if eligible and override:
-                candidates[self._plugin_key(index, plugin)] = (index, plugin)
+                candidates[self._plugin_key(index, plugin)] = (index, plugin, seconds)
         rotation = self._override_rotation
-        rotation.sync((Slot(key, plugin.display_seconds)
-                       for key, (_, plugin) in candidates.items()), now)
+        rotation.sync((Slot(key, seconds)
+                       for key, (_, _, seconds) in candidates.items()), now)
         unavailable = set()
         while (key := rotation.select_current(now, unavailable=unavailable)) is not None:
-            index, plugin = candidates[key]
+            index, plugin, _ = candidates[key]
             try:
                 frame = self._draw_plugin(index, plugin, rotation.elapsed(now), ("override", rotation.turn))
             except Exception:
@@ -482,17 +501,22 @@ class MultiSportRenderer:
             rotation.interrupt()
         return None
 
+    def _record_plugin_failure(self, index, exc, retry=0):
+        self._bullpen_error_types[index] = type(exc).__name__
+        failures = self._bullpen_failures.get(index, 0) + 1
+        self._bullpen_failures[index] = failures
+        if failures >= 3:
+            self._bullpen_retry_at[index] = self.clock() + 300
+        elif retry:
+            self._bullpen_retry_at[index] = self.clock() + retry
+
     def _draw_plugin(self, index, plugin, elapsed=None, turn=None):
         try:
             scheduled = getattr(plugin, 'scheduled_frame', None)
             frame = (scheduled(elapsed, turn) if callable(scheduled) and turn is not None
                      else plugin.frame(live_games=False, selected=True, now=self.clock()))
         except Exception as exc:
-            self._bullpen_error_types[index] = type(exc).__name__
-            failures = self._bullpen_failures.get(index, 0) + 1
-            self._bullpen_failures[index] = failures
-            if failures >= 3:
-                self._bullpen_retry_at[index] = self.clock() + 300
+            self._record_plugin_failure(index, exc)
             raise
         if frame is not None:
             self._bullpen_failures.pop(index, None)
@@ -566,7 +590,8 @@ class MultiSportRenderer:
                 adapter.external_live_games = bool(live)
         self._finish_idle_slot(now)
         self._retain_final_scores(idle, live, settings)
-        self._supplemental_content(idle, settings, now)
+        plugins = self._plugin_candidates(now)
+        self._supplemental_content(idle, settings, now, plugins)
         self._idle_slots = tuple(Slot(key, entry.seconds) for key, entry in idle.items())
         self._fair.sync(self._idle_slots, now)
         self._retry_at = {key: end for key, end in self._retry_at.items()
@@ -576,7 +601,7 @@ class MultiSportRenderer:
         if settings.get('f1', {}).get('exclusive') and any(entry.sport == 'f1' for entry in live.values()):
             live = {key: entry for key, entry in live.items() if entry.sport == 'f1'}
         self._live_rotation.sync((Slot(key, entry.seconds) for key, entry in live.items()), now)
-        override = self._scheduled_override(now)
+        override = self._scheduled_override(now, plugins)
         if override is not None:
             self._fair.pause(now)
             self._live_rotation.pause(now)

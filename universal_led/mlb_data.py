@@ -129,6 +129,7 @@ class MLBFeed:
         self._next_refresh = 0.0
         self._games: list[BaseballGame] = []
         self.last_error: str | None = None
+        self.last_success = None
 
     def _fetch(self):
         day = self.date or datetime.now(ZoneInfo('America/New_York')).date().isoformat()
@@ -146,6 +147,7 @@ class MLBFeed:
                     parsed = parse_schedule(self.fetch(), self.team)
                     self._games = parsed
                     self.last_error = None
+                    self.last_success = self.clock()
                 except (OSError,ValueError,KeyError,TypeError) as exc:
                     self.last_error = str(exc)
                     # Keep last known good data during network failures.

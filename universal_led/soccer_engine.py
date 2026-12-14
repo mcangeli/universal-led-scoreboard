@@ -10,6 +10,8 @@ from .game_interruptions import InterruptionPolicy
 from .soccer_pregame import with_cached_records
 
 
+from .score_freshness import display_games
+
 class ConfiguredSoccerRenderer:
     def __init__(self, feed, *, league, favorite_teams=(), mode="fallback",
                  rotation_seconds=12, goal_seconds=8, clock=time.monotonic, scoring_alerts=None, timezone='America/New_York', standings_cache=None):
@@ -37,7 +39,7 @@ class ConfiguredSoccerRenderer:
 
     def _cached_matches(self):
         rows = self.standings_cache.rows() if self.standings_cache is not None else ()
-        return tuple(with_cached_records(game, rows) for game in self.feed.games()
+        return tuple(with_cached_records(game, rows) for game in display_games(self.feed)
                       if game.league == self.league)
 
     def _games(self, *, pool=None, games=None):

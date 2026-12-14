@@ -9,6 +9,8 @@ from .nhl_visual import NHLVisualScreen
 from .config_store import read_nhl_colors
 
 
+from .score_freshness import display_games
+
 class ConfiguredNHLRenderer:
     """Read cached feed snapshots; never perform network I/O during render."""
 
@@ -42,7 +44,7 @@ class ConfiguredNHLRenderer:
 
     def _eligible_games(self, *, pool=None, games=None):
         if games is None:
-            games = self.feed.games()
+            games = display_games(self.feed)
         if pool is not None:
             games = [game for game in games if (game.status == 'live') == pool]
         selected = select_games(games, self.favorite_teams, self.mode)
@@ -50,7 +52,7 @@ class ConfiguredNHLRenderer:
                                         policy=self.interruption_policy)
 
     def rotation_games(self):
-        games = tuple(self.feed.games())
+        games = tuple(display_games(self.feed))
         return self._eligible_games(pool=True, games=games) + self._eligible_games(pool=False, games=games)
 
     def has_games(self):

@@ -1989,10 +1989,10 @@ async function refreshStatus(){
     const activity=!sport.enabled?'Disabled':active?'Currently selected':live?'Live game available':'Enabled';
     const refreshed=sport.feed_last_success==null?'Never':when(sport.feed_last_success);
     const age=sport.feed_last_success==null?null:Math.max(0,Date.now()/1000-sport.feed_last_success);
-    const stale=sport.enabled&&sport.feed_state==='running'&&age!==null&&age>Math.max(300,3*sport.refresh_seconds);
+    const stale=sport.enabled&&(sport.feed_state==='stale'||(sport.feed_state==='running'&&age!==null&&age>Math.max(300,3*sport.refresh_seconds)));
     const health=!sport.enabled?'Not monitored':sport.feed_state==='error'?'Error':stale?'Stale':sport.feed_state==='starting'?'Starting':sport.feed_state==='running'?'Healthy':'Unavailable';
     if(sport.enabled){enabled++;if(health==='Healthy')healthy++;else if(health==='Stale')staleCount++;else if(health==='Error')errorCount++;else starting++;}
-    detail.textContent=activity+' | Rotation: '+sport.rotation_seconds+'s | Feed: '+health+(sport.feed_games==null?'':' | Games: '+sport.feed_games)+' | Last success: '+refreshed+(sport.feed_error?' | Error: '+sport.feed_error:'');
+    detail.textContent=activity+' | Rotation: '+sport.rotation_seconds+'s | Feed: '+health+(sport.feed_games==null?'':' | Games: '+sport.feed_games)+' | Last success: '+refreshed+(sport.feed_error?' | Error: '+sport.feed_error:'')+(sport.feed_snapshot_expired?' | Expired scores hidden':'');
     if(['f1','nascar'].includes(sport.id)&&sport.live_source){detail.textContent+=' | Timing: '+sport.live_source;const liveSource=document.getElementById(sport.id+'-live-source');if(liveSource)liveSource.textContent='Timing: '+sport.live_source;}
     if(['f1','nascar'].includes(sport.id)&&sport.map_status){detail.textContent+=' | Map: '+sport.map_status;const mapStatus=document.getElementById(sport.id+'-map-status');if(mapStatus)mapStatus.textContent='Map: '+sport.map_status;}
     if(active){card.style.borderColor='#d7b46d';card.setAttribute('aria-label',sport.label+' currently selected');}
@@ -2550,6 +2550,7 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
                          'feed_games':feed_states.get(name,{}).get('games'),
                          'feed_error':feed_states.get(name,{}).get('error'),
                          'feed_last_success':feed_states.get(name,{}).get('last_success'),
+                         'feed_snapshot_expired':bool(feed_states.get(name,{}).get('snapshot_expired')),
                          **({'map_status':feed_states.get(name,{}).get('map_status'), 'live_source':feed_states.get(name,{}).get('live_source')} if name in ('f1','nascar') else {})}
                         for name,label in labels.items()]
                 self.send_json(200,{'application':'Universal LED Scoreboard','uptime_seconds':int(time.monotonic()-started),'board':{'width':64,'height':32,'backend':'emulator'},'feed':feed,'current_game':current,'sports':sports,'news':news_diagnostics() if news_diagnostics else None,'news_timing':settings['news'],'rotation':rotation_status() if rotation_status else {'selected_sport':None,'priority':'unavailable','live_sports':[]}})
@@ -3418,9 +3419,12 @@ def main():
         feeds={'mlb':feed,'nhl':nhl_feed,'nba':nba_feed,'wnba':wnba_feed,
                'nfl':nfl_feed,'mls':soccer_workers['mls'],'nwsl':soccer_workers['nwsl']}
         result={name:dashboard_status(worker,unix_time=name=='mlb') for name,worker in feeds.items()}
-        league_states=[dashboard_status(worker) for worker in english_workers.values()]
+        current_settings=renderer.settings()
+        league_states=[dashboard_status(worker) for league,worker in english_workers.items()
+                       if current_settings['sports']['english']['enabled'] and league in current_settings['english']['enabled_leagues']]
         errors=[entry.get('error') for entry in league_states if entry.get('error')]
-        result['english']={'state':'error' if errors else 'running' if any(entry.get('state')=='running' for entry in league_states) else 'starting',
+        result['english']={'state':'error' if errors else 'stale' if any(entry.get('state')=='stale' for entry in league_states) else 'running' if any(entry.get('state')=='running' for entry in league_states) else 'starting',
+                           'snapshot_expired':any(entry.get('snapshot_expired') for entry in league_states),
                            'games':sum(entry.get('games',0) for entry in league_states),
                            'last_success':min((entry['last_success'] for entry in league_states if entry.get('last_success') is not None),default=None) if all(entry.get('last_success') is not None for entry in league_states) else None,
                            'error':'; '.join(str(error) for error in errors) if errors else None}
@@ -3458,7 +3462,7 @@ def main():
     from .worker_watchdog import restart_dead_workers, stalled_workers
     def recover_pollers():
         settings = renderer.settings()
-        workers = {'nhl': nhl_feed, 'nba': nba_feed, 'wnba': wnba_feed,
+        workers = {'mlb': feed, 'nhl': nhl_feed, 'nba': nba_feed, 'wnba': wnba_feed,
                    'nfl': nfl_feed, 'mls': soccer_workers['mls'],
                    'nwsl': soccer_workers['nwsl']}
         enabled = {name: worker for name, worker in workers.items()
