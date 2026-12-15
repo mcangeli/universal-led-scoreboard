@@ -4,9 +4,9 @@ from universal_led import configurator
 
 
 class SportsTimingValidationTests(unittest.TestCase):
-    def test_all_ten_sports_are_checked_before_save(self):
+    def test_all_dashboard_sports_are_checked_before_save(self):
         html=configurator.HTML
-        self.assertIn("for(const sport of ['mlb','nhl','nba','wnba','nfl','mls','nwsl','english','f1','nascar'])",html)
+        self.assertIn("for(const sport of ['mlb','nhl','nba','wnba','nfl','cfb','mls','nwsl','english','f1','nascar'])",html)
         self.assertIn("for(const field of ['rotation','refresh'])",html)
         self.assertIn('const timingError=validateSportTiming()',html)
 

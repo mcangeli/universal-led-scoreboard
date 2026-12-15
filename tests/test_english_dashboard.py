@@ -26,7 +26,7 @@ class EnglishDashboardTests(unittest.TestCase):
 
     def test_english_is_in_overview_and_picker(self):
         self.assertIn('<option value="english">English Football</option>', HTML)
-        self.assertIn("['mlb','nhl','nba','wnba','nfl','mls','nwsl','english','f1','nascar'].forEach", HTML)
+        self.assertIn("['mlb','nhl','nba','wnba','nfl','cfb','mls','nwsl','english','f1','nascar'].forEach", HTML)
 
 
 if __name__ == "__main__":

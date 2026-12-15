@@ -11,7 +11,7 @@ class FavoriteModeWarningsTests(unittest.TestCase):
 
     def test_favorite_changes_refresh_mode_explanation(self):
         html=configurator.HTML
-        self.assertIn("event.target.closest('#favorite-teams,#nhl-teams,#nba-teams,#wnba-teams,#nfl-teams,#mls-teams,#nwsl-teams,#english-teams')",html)
+        self.assertIn("event.target.closest('#favorite-teams,#nhl-teams,#nba-teams,#wnba-teams,#nfl-teams,#cfb-teams,#mls-teams,#nwsl-teams,#english-teams')",html)
 
     def test_mlb_required_favorite_message_matches_server_validation(self):
         html=configurator.HTML
