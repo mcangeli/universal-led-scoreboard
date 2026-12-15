@@ -28,7 +28,7 @@ class NFLFeed:
         if type(refresh_seconds) not in (int, float) or not 5 <= refresh_seconds <= 3600:
             raise ValueError("Invalid NFL refresh interval")
         self.fetcher = fetcher
-        self.parser = parser or parse_scoreboard
+        self.parser = parser
         self.refresh_seconds = refresh_seconds
         self.clock = clock
         self._lock = threading.Lock()
@@ -49,7 +49,8 @@ class NFLFeed:
                     return list(self._games)
                 self.last_attempt = now
             try:
-                games = tuple(self.parser(self.fetcher(day)))
+                parser = parse_scoreboard if self.parser is None else self.parser
+                games = tuple(parser(self.fetcher(day)))
             except Exception as exc:
                 with self._lock:
                     self.last_error = str(exc)
