@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.0 (development)
+
+- Add the FBS scoreboard feed foundation with cached scores, bowl metadata, and favorite matching by ESPN school ID. Dashboard and board rotation integration are pending.
+
 ## v1.0.0 (2026-12-14)
 
 - Offer Standard or Quality wiring during physical installation. Quality selects Adafruit HAT PWM for a fitted GPIO4–GPIO18 jumper, backs up boot configuration, disables onboard audio and defers panel startup until reboot. The operator confirmed Quality wiring on a fresh Raspberry Pi 3 physical installation, with GPIO slowdown set to 2.

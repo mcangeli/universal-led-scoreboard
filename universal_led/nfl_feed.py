@@ -14,16 +14,21 @@ def fetch_scores(day: date, *, timeout=5.0):
         raise TypeError("day must be a date")
     if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or not 0 < timeout <= 30:
         raise ValueError("Invalid timeout")
-    request = Request(f"{API_BASE}?dates={day:%Y%m%d}", headers={
+    return fetch_scoreboard(f"{API_BASE}?dates={day:%Y%m%d}", timeout=timeout)
+
+
+def fetch_scoreboard(url, *, timeout):
+    request = Request(url, headers={
         "User-Agent": "UniversalLEDScoreboard/0.4", "Accept": "application/json"})
     with urlopen(request, timeout=timeout) as response:
         return json.load(response)
 
 class NFLFeed:
-    def __init__(self, *, fetcher=fetch_scores, refresh_seconds=60, clock=time.monotonic):
+    def __init__(self, *, fetcher=fetch_scores, refresh_seconds=60, clock=time.monotonic, parser=None):
         if type(refresh_seconds) not in (int, float) or not 5 <= refresh_seconds <= 3600:
             raise ValueError("Invalid NFL refresh interval")
         self.fetcher = fetcher
+        self.parser = parser or parse_scoreboard
         self.refresh_seconds = refresh_seconds
         self.clock = clock
         self._lock = threading.Lock()
@@ -44,7 +49,7 @@ class NFLFeed:
                     return list(self._games)
                 self.last_attempt = now
             try:
-                games = tuple(parse_scoreboard(self.fetcher(day)))
+                games = tuple(self.parser(self.fetcher(day)))
             except Exception as exc:
                 with self._lock:
                     self.last_error = str(exc)
