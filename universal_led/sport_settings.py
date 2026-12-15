@@ -5,10 +5,11 @@ from pathlib import Path
 from .config_store import save_config
 from .fair_rotation import DEFAULT_MAXIMUM_WAIT, validate_maximum_wait
 
+from .college_football_teams import FBS_TEAM_IDS
 from .f1_runtime import DEFAULT_F1
 from .nascar_runtime import DEFAULT_NASCAR
 
-SPORTS=('mlb','nba','wnba','nfl','nhl','mls','nwsl','efl','english','f1','nascar')
+SPORTS=('mlb','nba','wnba','nfl','cfb','nhl','mls','nwsl','efl','english','f1','nascar')
 DEFAULT_SETTINGS={
     'version':1,
     'maximum_content_wait_seconds': DEFAULT_MAXIMUM_WAIT,
@@ -20,6 +21,7 @@ DEFAULT_SETTINGS={
     'nba':{'favorite_teams':[],'mode':'fallback','refresh_seconds':60,'rotation_seconds':12},
     'wnba':{'favorite_teams':[],'mode':'fallback','refresh_seconds':60,'rotation_seconds':12},
     'nfl':{'favorite_teams':[],'mode':'fallback','refresh_seconds':60,'rotation_seconds':12},
+    'cfb':{'favorite_teams':[],'mode':'fallback','refresh_seconds':60,'rotation_seconds':12},
     'mls':{'favorite_teams':[],'mode':'fallback','refresh_seconds':60,'rotation_seconds':12,'provider':'league_first'},
     'nwsl':{'favorite_teams':[],'mode':'fallback','refresh_seconds':60,'rotation_seconds':12,'provider':'league_first'},
     'english':{'favorite_teams':[],'mode':'fallback','refresh_seconds':60,'rotation_seconds':12,
@@ -34,7 +36,7 @@ DEFAULT_SETTINGS={
 }
 
 def validate_settings(value):
-    if not isinstance(value,dict) or not (set(DEFAULT_SETTINGS)-{'maximum_content_wait_seconds','news','nhl','nba','wnba','nfl','mls','nwsl','english','f1','nascar','scoring_alerts','game_interruptions','standings'} <= set(value) <= set(DEFAULT_SETTINGS)):
+    if not isinstance(value,dict) or not (set(DEFAULT_SETTINGS)-{'maximum_content_wait_seconds','news','nhl','nba','wnba','nfl','cfb','mls','nwsl','english','f1','nascar','scoring_alerts','game_interruptions','standings'} <= set(value) <= set(DEFAULT_SETTINGS)):
         raise ValueError('Settings require version, active_sport, sports and mlb')
     value=dict(value,game_interruptions=dict(DEFAULT_SETTINGS['game_interruptions']) | value.get('game_interruptions',{}),
                scoring_alerts=dict(DEFAULT_SETTINGS['scoring_alerts']) | value.get('scoring_alerts',{}),
@@ -44,6 +46,7 @@ def validate_settings(value):
                nba=dict(DEFAULT_SETTINGS['nba']) | value.get('nba',{}),
                wnba=dict(DEFAULT_SETTINGS['wnba']) | value.get('wnba',{}),
                nfl=dict(DEFAULT_SETTINGS['nfl']) | value.get('nfl',{}),
+               cfb=dict(DEFAULT_SETTINGS['cfb']) | value.get('cfb',{}),
                mls=dict(DEFAULT_SETTINGS['mls']) | value.get('mls',{}),
                nwsl=dict(DEFAULT_SETTINGS['nwsl']) | value.get('nwsl',{}),
                english=dict(DEFAULT_SETTINGS['english']) | value.get('english',{}),
@@ -147,7 +150,7 @@ def validate_settings(value):
     value=dict(value,sports=sports)
     if not sports[value['active_sport']]['enabled']:
         raise ValueError('Active sport must be enabled')
-    if value['active_sport'] not in ('mlb','nhl','nba','wnba','nfl','mls','nwsl','english','f1','nascar'):
+    if value['active_sport'] not in ('mlb','nhl','nba','wnba','nfl','cfb','mls','nwsl','english','f1','nascar'):
         raise ValueError('This sport is not supported by the current rendering engine')
     f1=value['f1']
     if set(f1)!=set(DEFAULT_F1):
@@ -241,6 +244,21 @@ def validate_settings(value):
         number=nfl[key]
         if type(number) not in (int,float) or not 5<=number<=3600:
             raise ValueError('Invalid NFL '+key)
+
+    cfb = value['cfb']
+    if set(cfb) != set(DEFAULT_SETTINGS['cfb']):
+        raise ValueError('Invalid college football settings')
+    teams = cfb['favorite_teams']
+    if (not isinstance(teams, list) or
+            any(not isinstance(team, str) or team not in FBS_TEAM_IDS for team in teams) or
+            len(teams) != len(set(teams))):
+        raise ValueError('Invalid college football favorite schools')
+    if cfb['mode'] not in ('favorite', 'fallback', 'all'):
+        raise ValueError('Invalid college football rotation mode')
+    for key in ('refresh_seconds', 'rotation_seconds'):
+        seconds = cfb[key]
+        if type(seconds) not in (int, float) or not 5 <= seconds <= 3600:
+            raise ValueError('Invalid college football ' + key)
 
     for league in ('mls', 'nwsl'):
         soccer=value[league]

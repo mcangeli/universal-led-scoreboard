@@ -4,7 +4,7 @@ Universal LED Scoreboard is a Raspberry Pi application for a **64×32 RGB LED ma
 
 ## Features
 
-- **Sports:** MLB, NHL, NBA, WNBA, NFL, MLS, NWSL and English football (Premier League, Championship, League One and League Two).
+- **Sports:** MLB, NHL, NBA, WNBA, NFL, FBS college football, MLS, NWSL and English football (Premier League, Championship, League One and League Two).
 - **Motorsport (v0.10.0):** [Formula 1](docs/F1-MOTORSPORT.md) includes session countdowns, driver and constructor standings, race results, circuit outlines, experimental optional live timing and race simulation. [NASCAR Cup Series](docs/NASCAR-MOTORSPORT.md) adds race countdowns, driver points, results, optional headlines, experimental keyless ESPN classifications and an animated synthetic oval.
 - **Games:** Scheduled, live and final score screens, league-appropriate clocks and game details, favorites and multi-sport rotation.
 - **Priority:** Eligible live games take precedence over final/scheduled games and supplemental content, except for opt-in [scheduled plugin overrides](docs/PLUGIN-DEVELOPMENT.md#opt-in-scheduled-overrides-and-cached-providers-v096). Final and scheduled games return when no eligible live games remain; standings share idle slots with scheduled and final scores.
@@ -79,7 +79,7 @@ Open `http://<pi-host>:8080/` on your local network, then sign in with the admin
 
 ## Configure and operate
 
-1. In **Sports & Rotation**, enable leagues, choose favorites and game-selection mode, and set rotation intervals. Under **Rotation**, set the maximum idle content wait (300 seconds by default). For English football, choose divisions and clubs.
+1. In **Sports & Rotation**, enable leagues, choose favorites and game-selection mode, and set rotation intervals. Enable **College Football** to choose favorite FBS schools by conference and see their regular-season, bowl, and playoff games. Under **Rotation**, set the maximum idle content wait (300 seconds by default). For English football, choose divisions and clubs.
 2. Under **Display Settings**, adjust colors, matrix settings, time, timezone and weather. OpenWeatherMap requires your own API key; Open-Meteo is also available.
 3. Under **Content & News**, enable individual sports headlines, including separate Premier League and EFL feeds, and add optional RSS/Atom feeds. Enable league-specific standings on the relevant league settings pages; global standings timing is under Content & News.
 4. Use **Open Board View** to inspect the 64×32 display in a browser.

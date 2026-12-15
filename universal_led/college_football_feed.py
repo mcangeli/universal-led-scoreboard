@@ -31,7 +31,7 @@ def parse_scoreboard(payload):
 
     games = []
     for event in payload["events"]:
-        score = parse_game(event)
+        score = parse_game(event, abbreviation_length=4)
         competition = event["competitions"][0]
         teams = {team.get("homeAway"): team for team in competition["competitors"]
                  if isinstance(team, dict)}

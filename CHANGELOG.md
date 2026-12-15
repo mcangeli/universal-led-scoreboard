@@ -2,7 +2,7 @@
 
 ## v1.1.0 (development)
 
-- Add the FBS scoreboard feed foundation with cached scores, bowl metadata, and favorite matching by ESPN school ID. Dashboard and board rotation integration are pending.
+- Add opt-in FBS college football scores to Sports & Rotation. Pick multiple favorite schools from the conference-grouped roster and choose Favorites Only, Favorites First, or All Games. Live, scheduled, and final scores share the existing football layout and board rotation.
 
 ## v1.0.0 (2026-12-14)
 

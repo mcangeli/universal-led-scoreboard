@@ -35,7 +35,7 @@ def _start(value):
     except (ValueError, AttributeError):
         return None
 
-def parse_game(event):
+def parse_game(event, *, abbreviation_length=3):
     if not isinstance(event, dict):
         raise ValueError("NFL event must be an object")
     competitions = event.get("competitions")
@@ -53,7 +53,7 @@ def parse_game(event):
         data = obj.get("team") or {}
         if not isinstance(data, dict):
             raise ValueError("Invalid NFL team")
-        abbr = str(data.get("abbreviation") or "UNK").upper()[:3]
+        abbr = str(data.get("abbreviation") or "UNK").upper()[:abbreviation_length]
         return abbr, str(data.get("displayName") or abbr), _score(obj.get("score"))
     def record(side):
         for item in teams[side].get("records") or []:

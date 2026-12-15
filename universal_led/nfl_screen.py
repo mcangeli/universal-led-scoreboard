@@ -42,10 +42,11 @@ class NFLScreen:
     name: str = "nfl-classic"
     timezone_name: str = "America/New_York"
     time_format: str = "12h"
+    league_label: str = "NFL"
 
     def render(self) -> Framebuffer:
         fb = Framebuffer(64, 32)
-        small(fb, "NFL", 1, 1, GOLD)
+        small(fb, self.league_label, 1, 1, GOLD)
         # Original tiny football silhouette.
         for x, y in ((54, 2), (55, 1), (55, 2), (55, 3),
                      (56, 1), (56, 2), (56, 3), (57, 2)):
@@ -59,10 +60,12 @@ class NFLScreen:
         pregame = self.game.status == "scheduled"
         for y, team, score, record in ((10, self.game.away, self.game.away_score, self.game.away_record),
                                        (18, self.game.home, self.game.home_score, self.game.home_record)):
-            small(fb, team[:3].ljust(3), 2, y, TEAM if y == 18 else WHITE)
+            small(fb, team[:4], 2, y, TEAM if y == 18 else WHITE)
             digits = (record[:9] if record else "-") if pregame else ("-" if score is None else str(score))
             small(fb, digits, max(22, 62 - 4 * len(digits)), y, GOLD)
         label = status_text(self.game, self.timezone_name, self.time_format)
+        if label == "NFL":
+            label = self.league_label
         if self.game.status == "live":
             if self.game.possession in (self.game.away, self.game.home):
                 marker_y = 10 if self.game.possession == self.game.away else 18

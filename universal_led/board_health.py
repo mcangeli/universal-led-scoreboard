@@ -14,7 +14,7 @@ from .matrix_settings import load_matrix_settings
 from .system_diagnostics import service_status
 from .wifi_diagnostics import _split_nmcli
 
-SPORTS = ('mlb','nhl','nba','wnba','nfl','mls','nwsl','english','f1','nascar')
+SPORTS = ('mlb','nhl','nba','wnba','nfl','cfb','mls','nwsl','english','f1','nascar')
 FEED_STATES = ('running','starting','stale','error','disabled','idle','unavailable')
 SERVICE_STATES = ('active','inactive','failed','activating','deactivating','reloading','unavailable','not-installed')
 PRIORITIES = ('normal','live','scoring_alert','plugin_override','race_alert')
