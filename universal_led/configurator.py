@@ -327,6 +327,49 @@ function closePluginSettings(){
  const target=document.getElementById('plugin-settings-editor');
  if(target){target.replaceChildren();target.hidden=true;}
 }
+function countdownSettingsEditor(field, value){
+ const serialized=document.createElement('input');serialized.type='hidden';
+ const rows=document.createElement('div');
+ const fields=[];
+ function sync(){
+  serialized.value=fields.map(({title,date,time})=>{
+   title.setCustomValidity(title.value.includes('|')?'Use a title without a vertical bar.':title.value.trim()?'':'Enter a countdown title.');
+   return title.value.trim()+' @ '+date.value+(time.value?' '+time.value:'');
+  }).join(' | ');
+ }
+ function addRow(titleValue='',dateValue='',timeValue=''){
+  const row=document.createElement('fieldset');row.className='plugin-settings-group';
+  const legend=document.createElement('legend');legend.textContent='Countdown';row.appendChild(legend);
+  const grid=document.createElement('div');grid.className='plugin-settings-grid';
+  function input(name,type,value,required){
+   const label=document.createElement('label');label.className='plugin-setting';label.textContent=name;
+   const control=document.createElement('input');control.type=type;control.value=value;control.required=required;
+   control.addEventListener('input',sync);label.appendChild(control);grid.appendChild(label);return control;
+  }
+  const entry={title:input('Title','text',titleValue,true),
+               date:input('Target date','date',dateValue,true),
+               time:input('Target time (optional)','time',timeValue,false)};
+  row.appendChild(grid);
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove countdown';
+  remove.addEventListener('click',()=>{fields.splice(fields.indexOf(entry),1);row.remove();sync();add.focus()});
+  fields.push(entry);row.appendChild(remove);rows.appendChild(row);
+  return entry.title;
+ }
+ const add=document.createElement('button');add.type='button';add.textContent='Add countdown';
+ add.addEventListener('click',()=>{const title=addRow();sync();title.focus()});
+ const hint=document.createElement('small');
+ hint.textContent='Times use the board time zone. Leave the time blank for midnight at the start of the target date.';
+ for(const item of value.split('|')){
+  if(!item.trim())continue;
+  const match=item.trim().match(/^(.*)@ *([0-9]{4}-[0-9]{1,2}-[0-9]{1,2})(?: +([0-9]{1,2}:[0-9]{1,2}))?$/);
+  if(!match){addRow(item.trim());continue}
+  const date=match[2].split('-').map(part=>part.padStart(2,'0')).join('-');
+  const time=match[3]?.split(':').map(part=>part.padStart(2,'0')).join(':')||'';
+  addRow(match[1].trim(),date,time);
+ }
+ sync();field.append(hint,rows,add,serialized);return serialized;
+}
+
 async function editPluginSettings(pluginId){
  const target=document.getElementById('plugin-settings-editor');
  if(!target)return;
@@ -381,6 +424,12 @@ async function editPluginSettings(pluginId){
    const grid=document.createElement('div');grid.className='plugin-settings-grid';
    for(const [key,spec] of fields){
     const field=document.createElement('div');field.className='plugin-setting';
+    if(pluginId==='countdowns'&&key==='countdowns'&&spec.type==='string'){
+     field.style.gridColumn='1 / -1';
+     inputs.set(key,countdownSettingsEditor(field,String(data.values[key]??'')));
+     grid.appendChild(field);
+     continue;
+    }
     const label=document.createElement('label');label.htmlFor='plugin-setting-'+key;
     const labelText=document.createElement('span');labelText.textContent=spec.label||key;
     let control;
