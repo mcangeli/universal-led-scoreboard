@@ -11,7 +11,7 @@
 | NBA | `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard` | `https://site.api.espn.com/apis/v2/sports/basketball/nba/standings` |
 | WNBA | `https://site.api.espn.com/apis/site/v2/sports/basketball/wnba/scoreboard` | `https://site.api.espn.com/apis/v2/sports/basketball/wnba/standings` |
 | NFL | `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates={YYYYMMDD}` | `https://site.api.espn.com/apis/v2/sports/football/nfl/standings` |
-| College football (v1.1 development feed) | `https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates={YYYYMMDD}&groups=80&limit=100` | — |
+| College football (v1.1 development feed) | `https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates={YYYYMMDD}&groups=80&limit=100` | Bundled FBS membership from `https://site.api.espn.com/apis/v2/sports/football/college-football/standings?season=2026&group=80` |
 | MLS | `https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/scoreboard?dates={YYYYMMDD}` | `https://site.api.espn.com/apis/v2/sports/soccer/usa.1/standings` |
 | NWSL | `https://site.api.espn.com/apis/site/v2/sports/soccer/usa.nwsl/scoreboard?dates={YYYYMMDD}` | `https://site.api.espn.com/apis/v2/sports/soccer/usa.nwsl/standings` |
 | English Premier League | `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?dates={YYYYMMDD}` | `https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings` |
