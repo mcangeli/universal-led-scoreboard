@@ -1,13 +1,13 @@
 # Changelog
 
-## v1.0.0-rc.1 (acceptance candidate)
+## v1.0.0 (2026-12-14)
 
-- Offer Standard or Quality wiring during physical installation. Quality selects Adafruit HAT PWM for a fitted GPIO4–GPIO18 jumper, backs up boot configuration, disables onboard audio and defers panel startup until reboot. Physical validation is pending.
+- Offer Standard or Quality wiring during physical installation. Quality selects Adafruit HAT PWM for a fitted GPIO4–GPIO18 jumper, backs up boot configuration, disables onboard audio and defers panel startup until reboot. The operator confirmed Quality wiring on a fresh Raspberry Pi 3 physical installation, with GPIO slowdown set to 2.
 - Repair restrictive modes left behind by earlier dashboard rollbacks before upgrading, then verify runtime access as uls. The [bootstrap](docs/UPDATER-BOOTSTRAP.md) also recovers installations with an unhealthy web service.
 
 - Fresh installations use Universal-LED-Setup with the public password ULS-Setup. Change it on a trusted LAN. The authenticated dashboard can reveal, change and reset the recovery password. Upgrades preserve customized credentials and repair incomplete profiles from the private fallback.
 - The updater handles absent matrix units, checks deployed files as the service account and restores a verified checkout once after failure. Affected Pi installations need the [one-time bootstrap](docs/UPDATER-BOOTSTRAP.md).
-- Automated validation ran 2,133 tests with 2,118 passes, 15 root-only skips and zero failures. NetworkManager, systemd and Pi hardware acceptance, fresh-card installation and extended stability testing remain pending. See the [acceptance record](docs/V100-RC-CHECKLIST.md).
+- Automated validation ran 2,133 tests with 2,118 passes, 15 root-only skips and zero failures. The operator accepted the release candidate after a successful fresh physical installation and guided setup on a Raspberry Pi 3. A second installation on a new system also succeeded. Extended soak and recovery checks remain open. See the [acceptance record](docs/V100-RC-CHECKLIST.md).
 
 ## v0.12.0 (development candidate)
 - Handle absent emulator matrix units, verify application reads as uls and limit rollback to the parent shell. See [bootstrap instructions](docs/UPDATER-BOOTSTRAP.md) for affected systems. Automated validation ran 2,119 tests with 15 skips and no failures.
