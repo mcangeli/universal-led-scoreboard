@@ -2,6 +2,12 @@
 
 Baseline: **v1.1.1** (2026-12-15). This is the planned development sequence, not a promise of release dates, hardware certification or provider access. Continue small maintenance releases as needed. The [changelog](../CHANGELOG.md) is the record of shipped features and validation evidence; the [historical 1.0 roadmap](V100-ROADMAP.md) and acceptance record retain their original context.
 
+## Standing priority — local-first multi-board management
+
+Multi-board management is a product priority and a cross-release architectural requirement, not a cloud service roadmap. ULS should be usable, configurable, and manageable entirely on the owner's LAN. No ULS-hosted account, registration, relay, subscription, fleet-control backend or infrastructure operated by the project maintainer may be required. A board should continue running independently whenever other boards, the management UI or the Internet are unavailable. External live-data providers still require connectivity where applicable; optional installation reporting remains independent and off by default.
+
+Design new display profiles, settings schemas, portable backups, device health/status and authenticated APIs so they can later be used by local multi-board management. Keep stable per-device identities local, avoid implicit trust between boards, and do not publish secrets, telemetry or local discovery information to a central service. Prefer a normal browser connected to an existing ULS board as the local management entry point, with manual IP/host entry as a fallback. No separate always-on management server should be required. The full fleet UI is planned for v1.6.0; foundational work and safe local prototypes may move earlier when they reduce later rework.
+
 ## v1.1.x — maintenance and reliability (ongoing)
 
 - Close the outstanding seven-day soak, offline cold-boot/recovery, disposable-media failed-update/rollback, interrupted restore, plugin fault and rotation fairness checks on Pi 3/Pi 5. Never inject failures into a working production device.
@@ -44,8 +50,12 @@ Use [MLB-LED-Scoreboard's resolution-specific coordinate approach](https://githu
 
 ## v1.6.0 — multi-board management
 
-- Investigate local discovery, naming/groups, central health and update controls, sharing profiles, and independent or synchronized content.
-- Local-first and opt-in with explicit authentication and per-device authorization. No required cloud account or subscription; evaluate security and configuration migration before implementation.
+- Discover opted-in boards on the LAN (for example, mDNS) plus manual host/IP entry. Assign friendly names and groups; never auto-enroll discovered devices.
+- Use an existing ULS dashboard as the management entry point. Pair explicitly per board, with revocable scoped authorization; do not assume LAN reachability grants access. Protect local device identities and credentials, prevent unauthorized configuration/updates, and keep network/hardware credentials device-specific.
+- Show local connectivity, health, software version, current display and update status. Share compatible, non-secret content profiles; offer per-board or explicitly grouped changes with confirmation/results. Keep device-specific resolution, network and hardware settings intact.
+- Provide independent schedules or optional synchronized content; loss of the manager, peers or WAN must not interrupt autonomous rendering, scheduling, or local configuration.
+- No required cloud service, central account, subscription, public ingress, relay, or dedicated management server. Any future off-LAN access must be owner-controlled (for example, an existing VPN), optional and not hosted by ULS.
+- Acceptance: two or more local boards remain manageable with WAN disconnected; unpaired devices cannot be controlled; settings/profile differences and mixed versions are handled safely; unreachable boards report clearly without blocking other boards. Validate local discovery plus manual pairing, credential revocation, independent operation on manager failure, and opt-in group actions before merge/tag.
 
 ## Release discipline
 
