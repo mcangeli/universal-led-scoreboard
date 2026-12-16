@@ -110,8 +110,9 @@ section h2{font-size:clamp(21px,1.6vw,26px);line-height:1.25;margin:0 0 18px}
 .plugin-catalog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}
 .plugin-catalog-card{display:flex;flex-direction:column;gap:8px;border:1px solid #31415e;background:#121f30;border-radius:8px;padding:12px;min-width:0;overflow-wrap:anywhere}
 .plugin-catalog-card h4,.plugin-catalog-card p{margin:0}
-.plugin-catalog-card figure{margin:0;display:grid;gap:5px}
-.plugin-catalog-card img{width:100%;aspect-ratio:2/1;object-fit:contain;image-rendering:pixelated;background:#000;border:1px solid #31415e;border-radius:4px;box-sizing:border-box}
+.plugin-catalog-card figure,.plugin-entry figure{margin:0;display:grid;gap:5px}
+.plugin-catalog-card img,.plugin-entry img{width:100%;aspect-ratio:2/1;object-fit:contain;image-rendering:pixelated;background:#000;border:1px solid #31415e;border-radius:4px;box-sizing:border-box}
+.plugin-entry figure{max-width:256px}.plugin-preview-placeholder{color:#aab8cb;font-size:.85rem}
 .plugin-catalog-card .catalog-actions{margin-top:auto}
 .plugin-catalog-label{font-size:12px;color:#b5c8df}
 </style></head><body>
@@ -484,6 +485,18 @@ function catalogStateLabel(plugin){
   default:return installed+' · Review commit to check updates';
  }
 }
+function appendPluginPreview(item,plugin){
+  if(plugin.preview){
+   const figure=document.createElement('figure'),photo=document.createElement('img'),caption=document.createElement('figcaption');
+   photo.width=64;photo.height=32;photo.loading='lazy';photo.alt=plugin.preview.label+' for '+plugin.name+' (not live)';
+   // Only local, bounded 64×32 PNG bytes are sent by Core.
+   photo.src='data:image/png;base64,'+plugin.preview.png;
+   caption.className='plugin-catalog-label';caption.textContent=plugin.preview.label+' · v'+plugin.preview.version;
+   figure.append(photo,caption);item.appendChild(figure);
+  }else{
+   const missing=document.createElement("p");missing.className="plugin-preview-placeholder";missing.textContent="Preview not available";item.appendChild(missing);
+  }
+ }
 function renderPluginCatalog(){
  if(pluginCatalogEntries===null)return;
  const catalog=pluginCatalogEntries,available=document.getElementById('plugin-available');
@@ -501,14 +514,7 @@ function renderPluginCatalog(){
   const item=document.createElement('article');item.className='plugin-catalog-card';
   const title=document.createElement('h4');title.textContent=plugin.name;item.appendChild(title);
   const category=document.createElement('p');category.className='plugin-catalog-label';category.textContent=(plugin.category||'Other')+' · Catalog v'+plugin.version;item.appendChild(category);
-  if(plugin.preview){
-   const figure=document.createElement('figure'),photo=document.createElement('img'),caption=document.createElement('figcaption');
-   photo.width=64;photo.height=32;photo.loading='lazy';photo.alt=plugin.preview.label+' for '+plugin.name+' (not live)';
-   // Only local, bounded 64×32 PNG bytes are sent by Core.
-   photo.src='data:image/png;base64,'+plugin.preview.png;
-   caption.className='plugin-catalog-label';caption.textContent=plugin.preview.label+' · v'+plugin.preview.version;
-   figure.append(photo,caption);item.appendChild(figure);
-  }
+  appendPluginPreview(item,plugin);
   const description=document.createElement('p');description.textContent=plugin.description;item.appendChild(description);
   const state=document.createElement('p');state.className='muted';state.textContent=catalogStateLabel(plugin);item.appendChild(state);
   const compatibility=document.createElement('p');compatibility.className='plugin-catalog-label';
@@ -569,6 +575,8 @@ async function loadPluginInventory(refreshCatalog=false){
    const status=document.createElement('p');status.className='muted';
    status.textContent=(plugin.enabled?'Enabled':'Disabled')+(plugin.error?' · '+plugin.error:'');
    item.appendChild(status);
+   const officialPreview=(data.official||[]).find(p=>p.id===plugin.id&&p.installed_version===plugin.version&&p.preview?.version===plugin.version&&p.catalog_state!=='different-source'&&p.catalog_state!=='installed-error');
+   appendPluginPreview(item,{...plugin,preview:plugin.preview||officialPreview?.preview});
    if(plugin.runtime_health){
     const health=plugin.runtime_health;
     const detail=document.createElement('p');detail.className='muted';

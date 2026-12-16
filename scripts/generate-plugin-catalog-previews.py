@@ -87,6 +87,14 @@ def generate(repo):
         add("mlb-lockout-timer", "Sports", "Sample elapsed time",
             mlb.MLBLockoutTimerScreen(lambda: mlb.LOCKOUT_START + timedelta(days=12, hours=2, minutes=35)).render())
 
+        countdown = module("countdowns")
+        screen = countdown.CountdownsScreen()
+        screen.configure({"countdowns": "VACATION @ 2027-01-25 16:00"})
+        screen.configure_runtime({"timezone": "UTC"})
+        now = datetime(2026, 12, 14, 10, tzinfo=timezone.utc).timestamp()
+        with patch.object(countdown.time, "time", return_value=now):
+            add("countdowns", "Productivity", "Sample event countdown", screen.render())
+
         flight = module("flight_tracker")
         now = datetime(2026, 12, 14, 10, tzinfo=timezone.utc).timestamp()
         center = (33.64, -84.43)
@@ -106,7 +114,23 @@ def generate(repo):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reviewed_checkout", type=Path)
+    parser.add_argument("--render-examples", action="store_true",
+                        help="Regenerate known synthetic samples into the plugin checkout (maintainers only)")
     args = parser.parse_args()
-    snapshot, details = generate(args.reviewed_checkout.resolve())
-    for filename, data in [("official-plugins.json", snapshot), ("official-plugin-details.json", details)]:
-        (ROOT / "config" / filename).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    repo = args.reviewed_checkout.resolve()
+    if args.render_examples:
+        _, details = generate(repo)
+        for plugin_id, info in details["plugins"].items():
+            folder = repo / "plugins" / plugin_id
+            (folder / "preview.png").write_bytes(base64.b64decode(info["png"]))
+            (folder / "preview.json").write_text(json.dumps({key: info[key] for key in ("category", "version", "label")}, indent=2) + "\n")
+        print("Regenerated known examples. Rebuild catalog-v2.json in the plugin checkout.")
+    else:
+        # Copy the published cache as an optional release-time offline fallback.
+        # No plugin imports are needed for the normal snapshot workflow.
+        from universal_led.official_plugin_catalog import read_official_catalog
+        catalog = repo / "catalog-v2.json"
+        entries = read_official_catalog(catalog)
+        if any("presentation" not in entry for entry in entries):
+            raise SystemExit("Published catalog contains an invalid or missing preview")
+        (ROOT / "config" / "official-plugins.json").write_bytes(catalog.read_bytes())

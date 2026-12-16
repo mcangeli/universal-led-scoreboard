@@ -1,22 +1,19 @@
 """Local, read-only catalog presentation metadata and advisory update status.
 
-Preview images are static synthetic frames from a reviewed official plugin
-checkout. Catalog browsing never imports plugin packages or loads remote images.
+Catalog presentation comes from cached static plugin assets or legacy bundled
+metadata. Browsing never imports plugin packages or loads external images.
 """
 from __future__ import annotations
 
-import base64
-import binascii
 import json
 import re
-import struct
 from pathlib import Path
 
 from .plugin_manifest import PLUGIN_API_VERSION
+from .plugin_preview import presentation
 
 DETAILS = Path(__file__).resolve().parents[1] / "config" / "official-plugin-details.json"
 OFFICIAL_REPO = "https://github.com/mcangeli/uls-plugins"
-CATEGORIES = frozenset({"Animation", "Entertainment", "Productivity", "Seasonal", "Sports", "Travel"})
 STABLE_VERSION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 
 
@@ -45,30 +42,14 @@ def preview_metadata(entry, details):
     # Don't associate an arbitrary remote source with the owner's preview.
     if entry["source"] != f"{OFFICIAL_REPO}/tree/main/plugins/{entry['id']}":
         return {"category": "Other", "preview": None, "catalog_api_version": None}
-    info = details.get(entry["id"])
-    if not isinstance(info, dict):
+    info = presentation(entry.get("presentation"))
+    if info is None or info["version"] != entry["version"]:
+        info = presentation(details.get(entry["id"]))
+    if info is None:
         return {"category": "Other", "preview": None, "catalog_api_version": None}
-    category = info.get("category")
-    result = {"category": category if isinstance(category, str) and category in CATEGORIES else "Other",
-              "preview": None, "catalog_api_version": None}
-    version = info.get("version")
-    api = info.get("api_version")
-    if version == entry["version"] and type(api) is int and api > 0:
-        result["catalog_api_version"] = api
-    # An older screenshot is useful if its original version is disclosed.
-    label, encoded = info.get("label"), info.get("png")
-    if not isinstance(version, str) or len(version) > 48 or not isinstance(label, str) or len(label) > 120:
-        return result
-    if not isinstance(encoded, str) or len(encoded) > 12000:
-        return result
-    try:
-        raw = base64.b64decode(encoded, validate=True)
-        if len(raw) < 33 or raw[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" or struct.unpack(">II", raw[16:24]) != (64, 32):
-            return result
-    except (ValueError, binascii.Error):
-        return result
-    result["preview"] = {"png": encoded, "version": version, "label": label}
-    return result
+    return {"category": info["category"],
+            "catalog_api_version": info["api_version"] if info["version"] == entry["version"] else None,
+            "preview": {key: info[key] for key in ("png", "version", "label")}}
 
 
 def describe_catalog(entries, installed, *, details=None):
@@ -79,7 +60,7 @@ def describe_catalog(entries, installed, *, details=None):
     output = []
     for entry in entries:
         item = by_id.get(entry["id"])
-        result = dict(entry, installed=item is not None, installed_version=item["version"] if item else None,
+        result = dict({k: v for k, v in entry.items() if k != "presentation"}, installed=item is not None, installed_version=item["version"] if item else None,
                       catalog_state="available", core_plugin_api_version=PLUGIN_API_VERSION)
         result.update(preview_metadata(entry, details))
         if item:

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .plugin_manifest import discover_plugins, ManifestError
 from .plugin_registry import read_registry
+from .plugin_preview import installed_presentation
 
 
 def installed_plugin_inventory(plugin_root: str | Path, registry_path: str | Path) -> dict:
@@ -22,6 +23,7 @@ def installed_plugin_inventory(plugin_root: str | Path, registry_path: str | Pat
             problem = "installed package or manifest is missing"
         elif manifest is not None and manifest.version != record["version"]:
             problem = "installed package version does not match registry"
+        info = installed_presentation(Path(plugin_root) / plugin_id, manifest) if manifest and not problem else None
         items.append({
             "id": plugin_id,
             "name": manifest.name if manifest else plugin_id,
@@ -32,6 +34,8 @@ def installed_plugin_inventory(plugin_root: str | Path, registry_path: str | Pat
             "capabilities": list(manifest.capabilities) if manifest else [],
             "status": "error" if problem else ("enabled" if record["enabled"] else "disabled"),
             "error": problem,
+            "category": info["category"] if info else "Other",
+            "preview": {key: info[key] for key in ("png", "version", "label")} if info else None,
         })
     unregistered = sorted(set(discovered) - set(registered))
     return {

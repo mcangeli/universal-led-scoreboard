@@ -1,5 +1,6 @@
 """Read-only installed plugin inventory regression tests."""
 import json
+import base64
 import tempfile
 import unittest
 from pathlib import Path
@@ -55,6 +56,18 @@ class PluginInventoryTests(unittest.TestCase):
         result = installed_plugin_inventory(self.root, self.registry)
         self.assertEqual(result["unregistered"], ["example"])
         self.assertEqual(result["plugins"], [])
+
+    def test_installed_third_party_preview_is_read_without_importing_code(self):
+        from universal_led.official_plugin_catalog import read_official_catalog
+        info = next(e["presentation"] for e in read_official_catalog() if e["id"] == "countdowns")
+        self.folder.joinpath("preview.json").write_text(json.dumps(
+            {"category": "Productivity", "version": "1.0.0", "label": "Sample"}))
+        self.folder.joinpath("preview.png").write_bytes(base64.b64decode(info["png"]))
+        item = installed_plugin_inventory(self.root, self.registry)["plugins"][0]
+        self.assertEqual(item["category"], "Productivity")
+        self.assertEqual(item["preview"]["version"], "1.0.0")
+        self.assertEqual(item["preview"]["png"], info["png"])
+        self.assertFalse(item["error"])
 
     def test_does_not_change_registry(self):
         before = self.registry.read_bytes()

@@ -4,24 +4,30 @@ import json
 import os
 import time
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 from pathlib import Path
 from .plugin_manifest import ManifestError
 from .plugin_source import parse_plugin_source
+from .plugin_preview import presentation
 
 
 def read_official_catalog(path=None):
     if path is None:
         path = Path(__file__).resolve().parents[1] / "config" / "official-plugins.json"
     path = Path(path)
-    if path.is_symlink() or not path.is_file() or path.stat().st_size > 65536:
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_CATALOG_BYTES:
         raise ManifestError("unsafe official plugin catalog")
     raw = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(raw, dict) or raw.get("schema_version") != 1 or not isinstance(raw.get("plugins"), list):
+    if not isinstance(raw, dict) or type(raw.get("schema_version")) is not int or raw.get("schema_version") not in (1, 2) or not isinstance(raw.get("plugins"), list):
         raise ManifestError("invalid official plugin catalog")
+    if raw["schema_version"] == 1 and path.stat().st_size > 65536:
+        raise ManifestError("legacy catalog exceeds size limit")
     seen = set()
     result = []
     for entry in raw["plugins"]:
-        if not isinstance(entry, dict) or set(entry) != {"id", "name", "description", "version", "source"}:
+        required = {"id", "name", "description", "version", "source"}
+        allowed = required | ({"presentation"} if raw["schema_version"] == 2 else set())
+        if not isinstance(entry, dict) or not required <= set(entry) <= allowed:
             raise ManifestError("invalid catalog entry")
         plugin_id = entry["id"]
         if not isinstance(plugin_id, str) or plugin_id in seen or plugin_id == "hello-world":
@@ -33,14 +39,20 @@ def read_official_catalog(path=None):
             if not isinstance(entry[field], str) or len(entry[field]) > 500:
                 raise ManifestError("invalid catalog text")
         seen.add(plugin_id)
-        result.append(dict(entry))
+        normalized = {key: entry[key] for key in required}
+        if raw["schema_version"] == 2 and entry["source"] == f"https://github.com/mcangeli/uls-plugins/tree/main/plugins/{plugin_id}":
+            info = presentation(entry.get("presentation"))
+            if info and info["version"] == entry["version"]:
+                normalized["presentation"] = info
+        result.append(normalized)
     return tuple(result)
 
 # The official repository owns publication metadata. A bundled snapshot is the
 # offline fallback, not the authoritative list after a successful refresh.
-REMOTE_CATALOG_URL = "https://raw.githubusercontent.com/mcangeli/uls-plugins/main/catalog.json"
+REMOTE_CATALOG_URL = "https://raw.githubusercontent.com/mcangeli/uls-plugins/main/catalog-v2.json"
+LEGACY_CATALOG_URL = "https://raw.githubusercontent.com/mcangeli/uls-plugins/main/catalog.json"
 CACHE_SECONDS = 15 * 60
-MAX_CATALOG_BYTES = 65536
+MAX_CATALOG_BYTES = 262144
 
 
 def dynamic_official_catalog(*, cache_path=None, refresh=False, fetch=None, now=None):
@@ -66,9 +78,16 @@ def dynamic_official_catalog(*, cache_path=None, refresh=False, fetch=None, now=
         return cached, "cache"
     try:
         if fetch is None:
-            request = Request(REMOTE_CATALOG_URL, headers={"User-Agent": "ULS-Plugin-Catalog/0.9"})
-            with urlopen(request, timeout=3) as response:
-                raw = response.read(MAX_CATALOG_BYTES + 1)
+            def get(url):
+                request = Request(url, headers={"User-Agent": "ULS-Plugin-Catalog/2"})
+                with urlopen(request, timeout=3) as response:
+                    return response.read(MAX_CATALOG_BYTES + 1)
+            try:
+                raw = get(REMOTE_CATALOG_URL)
+            except HTTPError as exc:
+                if exc.code != 404:
+                    raise
+                raw = get(LEGACY_CATALOG_URL)
         else:
             raw = fetch()
         if len(raw) > MAX_CATALOG_BYTES:

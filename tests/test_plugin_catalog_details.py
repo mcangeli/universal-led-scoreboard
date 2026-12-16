@@ -72,7 +72,7 @@ class PluginCatalogDetailTests(unittest.TestCase):
 
     def test_bad_local_metadata_does_not_break_catalog(self):
         for info in [None, {"category": [], "png": "garbage", "version": "0.2.0", "label": "Sample"}]:
-            result = describe_catalog([self.fish], [], details={self.fish["id"]: info})[0]
+            result = describe_catalog([{k:v for k,v in self.fish.items() if k != "presentation"}], [], details={self.fish["id"]: info})[0]
             self.assertIsNone(result["preview"])
             self.assertEqual(result["category"], "Other")
         with tempfile.TemporaryDirectory() as tmp:
@@ -107,7 +107,7 @@ const catalog={json.dumps(data)};
 let pluginCatalogEntries=null{script}
 assert.equal(filterPluginCatalog(catalog,'FLIGHT tracker','', 'all')[0].id,'flight-tracker');
 assert.equal(filterPluginCatalog(catalog,'','Entertainment','available')[0].id,'disney-wait-times');
-assert.equal(filterPluginCatalog(catalog,'','', 'available').length,5);
+assert.equal(filterPluginCatalog(catalog,'','', 'available').length,6);
 assert.equal(filterPluginCatalog(catalog,'','', 'installed').length,1);
 assert.equal(filterPluginCatalog(catalog,'','', 'update-listed')[0].id,'swimming-fish');
 assert.equal(filterPluginCatalog(catalog,'no matching result','','all').length,0);

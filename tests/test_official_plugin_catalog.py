@@ -10,8 +10,8 @@ from universal_led.plugin_manifest import ManifestError
 class OfficialPluginCatalogTests(unittest.TestCase):
     def test_only_optional_plugins_are_catalogued(self):
         entries = read_official_catalog()
-        self.assertEqual([item["id"] for item in entries], ["swimming-fish", "disney-wait-times", "daily-calendar", "santa-tracker", "mlb-lockout-timer", "flight-tracker"])
-        self.assertEqual([item["version"] for item in entries], ["0.2.0", "0.3.1", "0.2.2", "0.1.1", "0.1.0", "0.2.0"])
+        self.assertEqual([item["id"] for item in entries], ["swimming-fish", "disney-wait-times", "daily-calendar", "santa-tracker", "mlb-lockout-timer", "flight-tracker", "countdowns"])
+        self.assertEqual([item["version"] for item in entries], ["0.2.0", "0.3.1", "0.2.2", "0.1.1", "0.1.0", "0.2.0", "0.1.0"])
         for item in entries:
             self.assertIn("mcangeli/uls-plugins", item["source"])
         self.assertNotIn("hello-world", [item["id"] for item in entries])

@@ -1,5 +1,5 @@
 {
-  "source_commit": "e683b36cade9710d34468ad03292dbc8b07fc0db",
+  "source_commit": "32e399dc7da675ea63ba789e5081cf2f1886e352",
   "plugins": {
     "swimming-fish": {
       "category": "Animation",
@@ -35,6 +35,13 @@
       "api_version": 1,
       "label": "Sample elapsed time",
       "png": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAABLElEQVR42t1WMQ7DIAzkQ5m7dOnSj/c5XTJ2aytFRdQ2x5E4BII8WDb2+YhNCCGE+X4Nv7XoqSXaowh7UEvvFOEaUUeZVdllpHkBgaIOgHN7cLkk4l9ASwI4pz8BsoX4huSjKALkR+/3C7Qn4DwDeN5BC2mXyy1kWnL33vhrmi7DSQW99+P2FexNpbvvMzABXFatfVQCZhJhES4G3a2FGAJCr7XsOwMuBLTrGALmTpNArq/MBu6RAPCaaXcnAPacgQBz52i9UQt1+vc9CQH8TNDe7h4UwxA4+XN61PWcX4sASy4k7kktTCCPVa5e6NqidZ0Be2ux1hAwj2EnAhELo1cQMIvAGUEL8VgAvW4AmPNmzrjYNgIrh75pBnK5XAj4zwBuBlD0ihbacgt9ANcSiwxzZ6nRAAAAAElFTkSuQmCC"
+    },
+    "countdowns": {
+      "category": "Productivity",
+      "version": "0.1.0",
+      "api_version": 1,
+      "label": "Sample event countdown",
+      "png": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAA80lEQVR42u1YUQ7DIAjt8Xbmnmgf+2z/t2SJaQCfgJXYFmIapIo8QSMsyz1oW1+lEUnpHgfXJEQPV+vT3LYeSLC5tfEmPUrN5wNo7pkbgPh3agD4OxAA8fiJALjmUQAGecBwBjS3kOb2EPmmHnHjzQCSkh5N78/O+R/zb8dfRFjrFiGXiLNES7oAYAle2DqyBuZKAMAqfgA8GPgsHh4TAQj2AIklJwZwsAIA+D2gNAgEFeAjbqGkpCT0lAcv+2ZeEfqy7y91aDK7sXsvrnEBAKAIY0rzQF6qTc/7y3LWVN1aCgg9xNZgmAiAssoJnJn1hcfQF7ttB0xX6QdTAAAAAElFTkSuQmCC"
     },
     "flight-tracker": {
       "category": "Travel",

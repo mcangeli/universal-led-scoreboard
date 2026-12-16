@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.1 (development candidate)
+
+- Move official plugin previews into plugin-owned assets and a backward-compatible preview-enabled catalog. Cache validated 64×32 PNG previews with catalog data, show offline fallback and installed third-party package previews, and avoid executing plugin code during browsing. Add the missing Countdowns preview.
+
 ## v1.1.0 (2026-12-15)
 
 - Add opt-in FBS college football scores to Sports & Rotation. Pick multiple favorite schools from the conference-grouped roster and choose Favorites Only, Favorites First, or All Games. Live, scheduled, and final scores share the existing football layout and board rotation.
