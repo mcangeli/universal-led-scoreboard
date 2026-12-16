@@ -1,8 +1,9 @@
 # Changelog
 
-## v1.1.0 (development)
+## v1.1.0 (2026-12-15)
 
 - Add opt-in FBS college football scores to Sports & Rotation. Pick multiple favorite schools from the conference-grouped roster and choose Favorites Only, Favorites First, or All Games. Live, scheduled, and final scores share the existing football layout and board rotation.
+- Verified Kennesaw State–Tulsa in pregame and live rotation on the development Raspberry Pi, including score, clock, possession, down, and yards to go.
 
 ## v1.0.0 (2026-12-14)
 
