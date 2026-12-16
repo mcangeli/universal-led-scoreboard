@@ -1,8 +1,9 @@
 # Changelog
 
-## v1.1.1 (development candidate)
+## v1.1.1 (2026-12-15)
 
 - Move official plugin previews into plugin-owned assets and a backward-compatible preview-enabled catalog. Cache validated 64×32 PNG previews with catalog data, show offline fallback and installed third-party package previews, and avoid executing plugin code during browsing. Add the missing Countdowns preview.
+- Validation: Core 2,146 tests run (2,131 passed, 15 expected skips, zero failures); plugin repository 87 tests passed. Countdowns preview confirmed on the development Pi (scorbrd-dev).
 
 ## v1.1.0 (2026-12-15)
 
