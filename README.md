@@ -19,11 +19,11 @@ Reporting is disabled by default. No report is sent unless an administrator expl
 
 Opting out stops future requests and removes the local reporting ID; a request already in progress may finish. A participating installation is counted only within the relevant activity window, not as a verified physical board or a permanent registry.
 
-[Roadmap to v1.0](docs/V100-ROADMAP.md) · [Setup guide and health diagnostics (v0.11.0)](docs/SETUP-AND-HEALTH.md)
+[Current roadmap](docs/ROADMAP.md) · [Stable release checklist](docs/RELEASE-PROCESS.md) · [Historical roadmap to v1.0](docs/V100-ROADMAP.md) · [Setup guide and health diagnostics (v0.11.0)](docs/SETUP-AND-HEALTH.md)
 
 ## Native plugins
 
-ULS includes a bundled **Hello World** reference screen and supports independently maintained native screen plugins through the dashboard Plugin Manager. New plugin authors should start with the [bundled Hello World walkthrough](plugins/hello-world/README.md) and [native plugin developer guide](docs/PLUGIN-DEVELOPMENT.md), which document TOML manifests, settings schemas, Python framebuffer rendering, GitHub publishing, testing and runtime limits. External plugin updates are separate from ULS Core updates. Plugins execute trusted Python code; the subprocess boundary is not a security sandbox.
+ULS includes a bundled **Hello World** reference screen and supports independently maintained native screen plugins through the dashboard Plugin Manager. New plugin authors should start with the [bundled Hello World walkthrough](plugins/hello-world/README.md) and [native plugin developer guide](docs/PLUGIN-DEVELOPMENT.md), which document TOML manifests, settings schemas, Python framebuffer rendering, GitHub publishing, testing and runtime limits. External plugin updates are separate from ULS Core updates. See the [future-plugin roadmap](https://github.com/mcangeli/uls-plugins/blob/main/ROADMAP.md). Plugins execute trusted Python code; the subprocess boundary is not a security sandbox.
 
 The official Plugin Manager catalog supports search, categories, installed and newer-listed-version filters, and static 64×32 example frames produced from synthetic data. Catalog metadata is advisory: review the pinned source and manifest before installing or updating. Browsing never executes downloaded plugins. Unknown or custom plugins remain reviewable without a preview. The catalog falls back to its last-good cache or bundled snapshot when offline.
 
@@ -44,7 +44,7 @@ The browser-only emulator does not require a matrix or HAT. Do not connect or di
 
 ## Installation
 
-**v1.0.0-rc.1 is for acceptance testing.** Keep production on stable main. Choose one mode below and use a regular sudo-enabled account. See the [physical acceptance checklist](docs/V100-RC-CHECKLIST.md) and [one-time updater bootstrap](docs/UPDATER-BOOTSTRAP.md).
+**Install from stable `main` for production.** Use a versioned development branch only for deliberate candidate testing. Choose one mode below and use a regular sudo-enabled account. See the [physical acceptance checklist](docs/V100-RC-CHECKLIST.md) and [one-time updater bootstrap](docs/UPDATER-BOOTSTRAP.md).
 
 Fresh recovery Wi-Fi uses `Universal-LED-Setup` with public password `ULS-Setup`. Change it under **Wi-Fi & Hotspot** on your trusted LAN before disconnecting. Keep the administrator password separate. [Recover without a panel](docs/INSTALLATION.md#recovery-hotspot-provisioning).
 
@@ -55,14 +55,14 @@ Start with a fresh Raspberry Pi OS Lite Trixie 64-bit image, configure SSH/netwo
 ```bash
 sudo apt update
 sudo apt install -y git
-git clone --branch feature/0.12.0-reliability https://github.com/mcangeli/universal-led-scoreboard.git
+git clone --branch main https://github.com/mcangeli/universal-led-scoreboard.git
 cd universal-led-scoreboard
 ```
 
 For a physical 64×32 matrix with a compatible Adafruit HAT mapping:
 
 ```bash
-bash scripts/install-system.sh --mode physical --branch feature/0.12.0-reliability
+bash scripts/install-system.sh --mode physical --branch main
 ```
 
 At the wiring prompt, choose **1 — Standard** for an unmodified Adafruit HAT or Bonnet. Choose **2 — Quality** only with the GPIO4–GPIO18 jumper already fitted. Quality selects Adafruit HAT PWM and disables onboard audio. Answer **y** to reboot when prompted. The panel starts after reboot. Reconnect over SSH and run `sudo ulsctl health`.
@@ -70,7 +70,7 @@ At the wiring prompt, choose **1 — Standard** for an unmodified Adafruit HAT o
 For browser-only use:
 
 ```bash
-bash scripts/install-system.sh --mode emulator --branch feature/0.12.0-reliability
+bash scripts/install-system.sh --mode emulator --branch main
 ```
 
 The installer prompts for an administrator password (minimum 12 characters), runs validation and provisions the services. Physical-mode defaults, including mapping and GPIO timing, must be checked against your hardware. For branch-specific testing, consult the installer options and [installation guide](docs/INSTALLATION.md); use a stable release for production deployments.

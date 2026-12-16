@@ -1,4 +1,6 @@
-# Road to ULS v1.0
+# Road to ULS v1.0 (historical)
+
+This is the original pre-release planning record. ULS v1.0.0 shipped on 2026-12-14 and v1.1.1 followed on 2026-12-15. See the [current post-1.0 roadmap](ROADMAP.md) and [stable release process](RELEASE-PROCESS.md) for future work; consult the changelog for completed acceptance evidence.
 
 Status: v0.11.0 released on 2026-12-14; v0.12.0 reliability and compatibility is in development. The goal is a dependable board that someone unfamiliar with ULS can install, configure, operate and maintain without developer assistance. Do not expand the sports list or change the display architecture just to reach 1.0.
 

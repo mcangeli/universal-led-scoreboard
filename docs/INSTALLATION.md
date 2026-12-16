@@ -2,20 +2,20 @@
 
 **Supported installation:** Raspberry Pi OS Trixie 64-bit using system-level services. Release-specific acceptance results and remaining checks are recorded in [CHANGELOG](../CHANGELOG.md) and the applicable release checklist. Do not wipe a working scoreboard. The supported installation uses system-level `uls-web.service` and, in physical mode only, `uls-matrix.service`.
 
-These commands install **v1.0.0-rc.1** from the reliability branch. Keep main on production. Use a separate card and choose exactly one mode. [Acceptance checklist](V100-RC-CHECKLIST.md) · [Affected development Pi bootstrap](UPDATER-BOOTSTRAP.md)
+These commands install the latest **stable release from `main`**. For acceptance testing use a separately selected candidate branch and a spare card. Choose exactly one mode. [Acceptance checklist](V100-RC-CHECKLIST.md) · [Affected development Pi bootstrap](UPDATER-BOOTSTRAP.md)
 
-## Before a clean-install test
+## Before a fresh installation or clean-install test
 
-1. Preserve the existing boot card/image. Use a **fresh microSD card** on the Raspberry Pi 5; keep the known-good installation intact.
+1. Preserve the existing boot card/image. Use a **fresh microSD card** for acceptance testing; keep the known-good installation intact.
 2. Record hardware mapping, brightness, and any driver-specific settings from the known-good device. Never publish administrator passwords, API keys, or Wi-Fi credentials.
 3. Flash Raspberry Pi OS Lite 64-bit **Trixie** (required; Bookworm is unsupported) and configure SSH and networking using Raspberry Pi Imager.
 4. Boot and verify SSH, network connectivity, system clock, and OS version.
-5. Clone the candidate branch:
+5. Clone the stable branch (or the explicitly chosen candidate for testing):
 
 ```bash
 sudo apt update
 sudo apt install -y git
-git clone --branch feature/0.12.0-reliability https://github.com/mcangeli/universal-led-scoreboard.git
+git clone --branch main https://github.com/mcangeli/universal-led-scoreboard.git
 cd universal-led-scoreboard
 python3 --version
 cat /etc/os-release
@@ -24,7 +24,7 @@ cat /etc/os-release
 Run the system installer from the checkout as a regular sudo-enabled user. For a Pi with a physical 64×32 HUB75 panel and compatible Adafruit HAT mapping:
 
 ```bash
-bash scripts/install-system.sh --mode physical --branch feature/0.12.0-reliability
+bash scripts/install-system.sh --mode physical --branch main
 ```
 
 At the wiring prompt, choose **1 — Standard** for an unmodified Adafruit HAT or Bonnet. Choose **2 — Quality** only with the GPIO4–GPIO18 jumper already fitted. Quality selects Adafruit HAT PWM and disables onboard audio. Answer **y** to reboot when prompted. The panel starts after reboot. Reconnect over SSH and run `sudo ulsctl health`.
@@ -32,12 +32,12 @@ At the wiring prompt, choose **1 — Standard** for an unmodified Adafruit HAT o
 For browser-only testing without an LED matrix:
 
 ```bash
-bash scripts/install-system.sh --mode emulator --branch feature/0.12.0-reliability
+bash scripts/install-system.sh --mode emulator --branch main
 ```
 
 For a deliberate candidate-branch installation, check out that branch and pass the same name with `--branch BRANCH`; the installer defaults to `main` regardless of the local checkout. For an interrupted installation, verify the original branch/mode first, then repeat the same install command with `--resume`. Resume requires the existing checkout and virtual environment to be present. It preserves existing administrator credentials and guide progress; if password creation was not reached, it prompts for the initial password. If the credential file is empty, nonregular, or a symlink, resume stops for local diagnosis rather than overwriting it. The dedicated hotspot secrets directory remains root-owned.
 
-The installer will prompt for an administrator password (minimum 12 characters), execute the tests, install restricted dashboard restart/update helpers, and enable system services. After installation, the System page provides **Check for Updates** and **Install Update** controls with a persisted update log. Dashboard updates have been validated on the existing Pi 3 installation; fresh-image emulator provisioning has now been verified on Raspberry Pi 5, while physical-driver provisioning remains to be checked. The physical mode compiles the RGB matrix driver and uses default mapping `adafruit-hat`, brightness `40`, GPIO slowdown `4`. These defaults are hardware-specific and must be checked before physical testing. Keep the panel's power supply disconnected while assembling wiring.
+The installer will prompt for an administrator password (minimum 12 characters), execute the tests, install restricted dashboard restart/update helpers, and enable system services. After installation, the System page provides **Check for Updates** and **Install Update** controls with a persisted update log. Dashboard updates have been validated on the existing Pi 3 installation; fresh-image emulator provisioning has been verified on Raspberry Pi 5, and a fresh physical Pi 3 installation was accepted for v1.0.0 (see the changelog). Additional physical configurations and extended qualification remain to be checked. The physical mode compiles the RGB matrix driver and uses default mapping `adafruit-hat`, brightness `40`, GPIO slowdown `4`. These defaults are hardware-specific and must be checked before physical testing. Keep the panel's power supply disconnected while assembling wiring.
 
 Legacy user-service installation and staged cutover scripts were retired in v0.9 development. Use `scripts/install-system.sh` for fresh installations. Existing system-service installations should use the dashboard updater; older user-service installations require a manual migration plan and backup rather than running retired scripts.
 
@@ -80,7 +80,7 @@ The physical production validation hardware is a Raspberry Pi 3 with a 64×32 HU
 
 See the changelog for dated hardware acceptance evidence. Physical-driver installation, matrix mapping, 30-second splash, physical output, and any unreported Wi-Fi/update acceptance checks must be verified separately. Record the outcome in `docs/FOUNDATION-RELEASE-CHECKLIST.md`.
 
-Pi 3 and other hardware remain separate compatibility validation targets. Bookworm is intentionally unsupported.
+Pi 3 has a verified 64×32 deployment and fresh installation; other hardware/matrix combinations remain separate compatibility validation targets. Bookworm is intentionally unsupported.
 
 ## Troubleshooting existing installations
 
