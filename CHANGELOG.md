@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.0 (development candidate — first responsive display increment)
+
+- Add bounded logical dimensions, shared anchors/regions, text measurement and safe integer-pixel frame fitting. Keep the physical PPM reader locked to 64×32.
+- Add four read-only emulator profiles with explicit fallback labels, and native MLB Colors preview layouts as an initial migration pilot. No saved resolution, hardware or plugin changes.
+- Document emulator verification and remaining migration work in [Responsive Display](docs/RESPONSIVE-DISPLAY.md). Validation: 2,154 tests run (2,139 passes, 15 expected skips, zero failures) on Python 3.12; operator validation pending.
+
 ## v1.1.1 (2026-12-15)
 
 - Move official plugin previews into plugin-owned assets and a backward-compatible preview-enabled catalog. Cache validated 64×32 PNG previews with catalog data, show offline fallback and installed third-party package previews, and avoid executing plugin code during browsing. Add the missing Countdowns preview.

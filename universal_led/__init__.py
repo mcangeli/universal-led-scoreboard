@@ -4,4 +4,4 @@ Keep the package version aligned with the ULS Core release or final release cand
 External screen plugins have independent versions and release schedules.
 """
 
-__version__ = "1.1.1"
+__version__ = "1.2.0"

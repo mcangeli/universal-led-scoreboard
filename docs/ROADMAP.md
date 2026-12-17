@@ -14,7 +14,9 @@ Design new display profiles, settings schemas, portable backups, device health/s
 - Record actual hardware, OS, driver, mode, commit and results. Pi Zero 2 W and Pi 4 remain unqualified targets; do not claim support beyond evidence. Fresh physical Pi 3 installation was accepted for v1.0.0; extended qualification remains open.
 - Confirm live college football and other sport priorities, favorite-only alerts, finals-to-idle transitions, and season-aware standings. Actual live F1/NASCAR data remains experimental until verified during real sessions.
 
-## v1.2.0 — resolution-independent rendering foundation (next development milestone)
+## v1.2.0 — resolution-independent rendering foundation (in development)
+
+First candidate: [emulator and MLB color-preview pilot](RESPONSIVE-DISPLAY.md). This increment keeps physical geometry and the live scheduler unchanged; the remaining milestones below are not yet complete.
 
 Use [MLB-LED-Scoreboard's resolution-specific coordinate approach](https://github.com/MLB-LED-Scoreboard/mlb-led-scoreboard/tree/master/coordinates) as an architectural reference, with original ULS layout templates, anchors/regions and measured fonts rather than duplicated rendering logic.
 

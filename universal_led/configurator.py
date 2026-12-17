@@ -18,7 +18,9 @@ from .mlb_classic import BaseballGame
 from .mlb_palette_v11 import MLBPaletteScreen
 from .mlb_data import MLBFeed
 from .mlb_runtime import BackgroundMLBFeed,select_games
-from .web_preview import HTML as BOARD_HTML
+from .web_preview import HTML as BOARD_HTML, requested_resolution, preview_payload as board_preview_payload, frame_payload
+from .display_layout import emulator_size, LEGACY_SIZE
+from .mlb_responsive import render_mlb_preview
 from .auth import Sessions, verify_password, configure_cli
 from .release import display_version
 from .matrix_settings import load_matrix_settings, validate_matrix_settings, matrix_service_label
@@ -143,7 +145,7 @@ section h2{font-size:clamp(21px,1.6vw,26px);line-height:1.25;margin:0 0 18px}
 <div class="dashboard-tile"><h3>Install from GitHub</h3><p class="muted">For custom plugins not listed below. Review never installs or runs code.</p><label for="plugin-github-url">GitHub plugin URL</label><input id="plugin-github-url" type="url" placeholder="https://github.com/owner/repo"><button type="button" onclick="reviewGithubPlugin()">Review plugin</button><pre id="plugin-github-review" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><button id="plugin-github-install" type="button" onclick="installReviewedGithubPlugin()" hidden>Install reviewed plugin (disabled)</button><button id="plugin-github-update" type="button" onclick="updateReviewedGithubPlugin()" hidden>Update reviewed plugin</button></div>
 <div class="dashboard-tile plugin-catalog-tile"><h3>Available plugins</h3><p class="muted">Browse official plugins. Example frames are offline snapshots with sample data, not live board previews. Review a source before installation.</p><div class="plugin-catalog-filters"><label>Search plugins<input id="plugin-catalog-search" type="search" placeholder="Name, description, category" oninput="renderPluginCatalog()"></label><label>Category<select id="plugin-catalog-category" onchange="renderPluginCatalog()"><option value="">All categories</option></select></label><label>Show<select id="plugin-catalog-filter" onchange="renderPluginCatalog()"><option value="all">All plugins</option><option value="available">Not installed</option><option value="installed">Installed</option><option value="update-listed">Newer versions listed</option></select></label><button type="button" onclick="loadPluginInventory(true)">Refresh catalog</button></div><p id="plugin-catalog-status" class="muted" role="status"></p><p id="plugin-catalog-results" class="muted" role="status" aria-live="polite"></p><div id="plugin-available" class="plugin-catalog-grid">Loading available plugins…</div></div>
 <div class="dashboard-tile"><h3>Bundled examples</h3><p class="muted">Examples included with ULS Core, independent of the official plugin catalog.</p><div id="plugin-bundled"><p>Hello World v0.1.0 · 64×32 reference screen</p><p id="plugin-bundled-state" class="muted">Checking installation…</p><button id="plugin-bundled-install" type="button" onclick="installBundledHelloWorld()" hidden>Install Hello World</button><p id="plugin-bundled-install-status" role="status"></p></div><button type="button" onclick="previewHelloWorld()">Preview Hello World</button><canvas id="plugin-hello-preview" width="64" height="32" style="width:256px;max-width:100%;aspect-ratio:2/1;image-rendering:pixelated;background:#000" aria-label="Hello World 64 by 32 plugin preview" hidden></canvas><p id="plugin-hello-status" role="status"></p></div>
-</div></section><section data-page="system" hidden><h2>System</h2><fieldset class="favorite-fieldset"><legend>Optional installation reporting</legend><p class="muted">Help count participating ULS installations. This is off by default. If enabled, the board sends a randomly generated installation ID, ULS version and reporting schema over HTTPS about every six hours. No hostname, IP address in the payload, location, Wi-Fi details, team selections or configuration are sent. Network intermediaries may process connection IP addresses; only aggregate counts are public. <a href="https://uls.dadstoolbx.com/#privacy" target="_blank" rel="noopener noreferrer">Official receiver privacy notice</a>.</p><p id="reporting-recipient" class="muted">Checking reporting endpoint…</p><label><input type="checkbox" id="reporting-enabled" disabled> Participate in installation reporting</label> <button type="button" id="reporting-save" onclick="saveInstallReporting()" disabled>Save reporting preference</button><p id="reporting-state" class="muted" role="status" aria-live="polite"></p><p class="muted">Opting out stops new reports and removes this board's local reporting ID. Previously received reports age out of the active counts. This preference and ID are not included in portable backups.</p></fieldset><h3>Software Updates</h3><p id="update-status" class="muted" role="status">Update status not checked.</p><label for="update-branch">Update branch</label> <select id="update-branch" onchange="updateBranchChanged()"><option value="">Check for branches…</option></select><label><input type="checkbox" id="update-show-all" onchange="renderUpdateBranches()"> Show all branches (advanced)</label> <p id="update-branch-help" class="muted">Use main for stable releases. Development branches are for testing; older or divergent branches cannot be installed as downgrades.</p> <button type="button" onclick="checkSoftwareUpdate()">Check for Updates</button> <button type="button" id="install-update" onclick="installSoftwareUpdate()" disabled>Install Update</button><button type="button" id="copy-update-log" onclick="copyUpdateLog()">Copy Log</button><pre id="update-log" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto"></pre><p id="system-info">Checking server information…</p><div id="pi-info" class="grid"><p class="muted">Loading Raspberry Pi diagnostics…</p></div><p class="muted">Service status is read-only. Hardware output and remote service controls are not enabled.</p></section><div data-page="colors" hidden><section><h2>64 × 32 Live Preview</h2><canvas id="matrix" width="64" height="32"></canvas>
+</div></section><section data-page="system" hidden><h2>System</h2><fieldset class="favorite-fieldset"><legend>Optional installation reporting</legend><p class="muted">Help count participating ULS installations. This is off by default. If enabled, the board sends a randomly generated installation ID, ULS version and reporting schema over HTTPS about every six hours. No hostname, IP address in the payload, location, Wi-Fi details, team selections or configuration are sent. Network intermediaries may process connection IP addresses; only aggregate counts are public. <a href="https://uls.dadstoolbx.com/#privacy" target="_blank" rel="noopener noreferrer">Official receiver privacy notice</a>.</p><p id="reporting-recipient" class="muted">Checking reporting endpoint…</p><label><input type="checkbox" id="reporting-enabled" disabled> Participate in installation reporting</label> <button type="button" id="reporting-save" onclick="saveInstallReporting()" disabled>Save reporting preference</button><p id="reporting-state" class="muted" role="status" aria-live="polite"></p><p class="muted">Opting out stops new reports and removes this board's local reporting ID. Previously received reports age out of the active counts. This preference and ID are not included in portable backups.</p></fieldset><h3>Software Updates</h3><p id="update-status" class="muted" role="status">Update status not checked.</p><label for="update-branch">Update branch</label> <select id="update-branch" onchange="updateBranchChanged()"><option value="">Check for branches…</option></select><label><input type="checkbox" id="update-show-all" onchange="renderUpdateBranches()"> Show all branches (advanced)</label> <p id="update-branch-help" class="muted">Use main for stable releases. Development branches are for testing; older or divergent branches cannot be installed as downgrades.</p> <button type="button" onclick="checkSoftwareUpdate()">Check for Updates</button> <button type="button" id="install-update" onclick="installSoftwareUpdate()" disabled>Install Update</button><button type="button" id="copy-update-log" onclick="copyUpdateLog()">Copy Log</button><pre id="update-log" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto"></pre><p id="system-info">Checking server information…</p><div id="pi-info" class="grid"><p class="muted">Loading Raspberry Pi diagnostics…</p></div><p class="muted">Service status is read-only. Hardware output and remote service controls are not enabled.</p></section><div data-page="colors" hidden><section><h2>MLB Color Preview</h2><label for="color-preview-resolution">Preview resolution (physical output unchanged)</label> <select id="color-preview-resolution" onchange="draw()"><option value="64x32">64 × 32</option><option value="128x32">128 × 32</option><option value="64x64">64 × 64</option><option value="128x64">128 × 64</option></select><canvas id="matrix" width="64" height="32"></canvas>
 <p class="muted">Changes preview immediately. Saving is optional.</p><label for="preview-team">Preview favorite team: </label><select id="preview-team"></select><span id="dirty" role="status">All changes saved</span></section>
 <section><h2>Scoreboard Colors</h2><p class="muted">General display text, accents, separators and status colors.</p><div id="scoreboard" class="grid"></div></section>
 <section><h2>NHL Team Colors</h2><p class="muted">NHL colors are stored separately from MLB. Use the same RGB editor for both sports.</p><label for="nhl-edit-team">NHL team to edit</label> <select id="nhl-edit-team"></select><div id="nhl-color-editor" class="grid"></div><button type="button" id="nhl-save-color">Save NHL Color</button> <button type="button" id="nhl-reset-color">Reset NHL Color</button> <span id="nhl-color-status" role="status"></span></section>
@@ -1103,18 +1105,23 @@ async function load(){
  picker.value=selectedTeam in state.teams?selectedTeam:Object.keys(state.teams).sort()[0];selectedTeam=picker.value;editor.value=selectedTeam;
  section('scoreboard');section('teams');markDirty();draw();await loadNHLColors();
 }
+let colorPreviewRequest=0;
 async function draw(){
  if(!state)return;
+ const id=++colorPreviewRequest;
  try{
   const response=await fetch('/api/frame',{method:'POST',
    headers:{'Content-Type':'application/json','X-Configurator-Token':token},
-   body:JSON.stringify({...state,preview_team:selectedTeam})});
+   body:JSON.stringify({...state,preview_team:selectedTeam,preview_resolution:document.getElementById('color-preview-resolution').value})});
   if(!response.ok)throw Error('Preview unavailable');
   const f=await response.json(),canvas=document.getElementById('matrix');
-  const ctx=canvas.getContext('2d'),image=ctx.createImageData(64,32);
+  if(id!==colorPreviewRequest)return;
+  if(!Number.isInteger(f.width)||!Number.isInteger(f.height)||f.width<1||f.width>256||f.height<1||f.height>128||!Array.isArray(f.pixels)||f.pixels.length!==f.width*f.height)throw Error('Invalid preview');
+  canvas.width=f.width;canvas.height=f.height;canvas.style.aspectRatio=f.width+'/'+f.height;
+  const ctx=canvas.getContext('2d'),image=ctx.createImageData(f.width,f.height);
   f.pixels.forEach((p,i)=>{image.data.set([...p,255],i*4)});
   ctx.putImageData(image,0,0);
- }catch(err){document.getElementById('status').textContent=err.message}
+ }catch(err){if(id===colorPreviewRequest)document.getElementById('status').textContent=err.message}
 }
 document.getElementById('preview-team').onchange=event=>{selectedTeam=event.target.value;document.getElementById('edit-team').value=selectedTeam;section('teams');draw()};
 document.getElementById('edit-team').onchange=event=>{selectedTeam=event.target.value;document.getElementById('preview-team').value=selectedTeam;selected=null;section('teams');draw()};
@@ -2395,9 +2402,11 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
                 elif board_provider is None:
                     self.send_json(503, {'error': 'Board emulator not configured'})
                 else:
-                    frame = board_provider()
-                    from .web_preview import frame_payload
-                    self.send_json(200, frame_payload(frame))
+                    try:
+                        size = requested_resolution(urlsplit(self.path).query)
+                        self.send_json(200, board_preview_payload(board_provider(), size))
+                    except ValueError as exc:
+                        self.send_json(400, {'error':str(exc)})
                 return
             if not self.authenticated():
                 if path=='/':
@@ -2441,7 +2450,6 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
             elif path=='/api/plugins/hello-world/frame':
                 try:
                     from .example_plugin_runner import render_hello_world
-                    from .web_preview import frame_payload
                     self.send_json(200, frame_payload(render_hello_world()))
                 except (OSError, ValueError, ImportError, AttributeError) as exc:
                     self.send_json(500, {'error': str(exc)})
@@ -2979,12 +2987,13 @@ def make_handler(config_dir,token,frame_provider=None,settings_callback=None,fee
                 teams=normalize_team_colors(data['teams'])
                 colors=normalize_scoreboard_colors(data['scoreboard'])
                 if path=='/api/frame':
+                    size=emulator_size(data['preview_resolution']) if 'preview_resolution' in data else LEGACY_SIZE
                     game=(frame_provider() if frame_provider else None) or BaseballGame()
                     requested=data.get('preview_team')
                     if requested in teams and requested not in (game.away,game.home):
                         game=BaseballGame(away='NYM' if requested!='NYM' else 'ATL',home=requested)
-                    frame=MLBPaletteScreen(game,teams,colors).render()
-                    self.send_json(200,{'width':64,'height':32,'pixels':[p for row in frame.pixels for p in row]})
+                    frame=render_mlb_preview(MLBPaletteScreen(game,teams,colors),size)
+                    self.send_json(200,frame_payload(frame))
                 else:
                     # Validate both sections before writing either.
                     save_config(config_dir,'teams',teams)

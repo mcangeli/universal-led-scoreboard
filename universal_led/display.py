@@ -1,5 +1,6 @@
-"""Hardware-independent 64x32 RGB framebuffer and startup splash."""
+"""Hardware-independent bounded RGB framebuffer and startup splash."""
 from dataclasses import dataclass, field
+from .display_layout import CanvasSize
 RGB = tuple[int, int, int]
 FONT = {
 'F':('11111','10000','10000','11110','10000','10000','10000'),
@@ -48,8 +49,7 @@ class Framebuffer:
     height: int = 32
     pixels: list[list[RGB]] = field(init=False)
     def __post_init__(self):
-        if self.width < 1 or self.height < 1:
-            raise ValueError('Invalid framebuffer dimensions')
+        CanvasSize(self.width, self.height)
         self.pixels = [[(0,0,0) for _ in range(self.width)] for _ in range(self.height)]
     def pixel(self, x: int, y: int, color: RGB):
         if 0 <= x < self.width and 0 <= y < self.height:
